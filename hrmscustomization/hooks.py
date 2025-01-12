@@ -137,13 +137,11 @@ app_license = "agpl-3.0"
 # ---------------
 # Hook on document methods and events
 
-# doc_events = {
-# 	"*": {
-# 		"on_update": "method",
-# 		"on_cancel": "method",
-# 		"on_trash": "method"
-# 	}
-# }
+doc_events = {
+    "Salary Slip": {
+        "before_save": "hrmscustomization.hrmscustomization.crud_events.fetch_overtime_details"
+    }
+}
 
 # Scheduled Tasks
 # ---------------
