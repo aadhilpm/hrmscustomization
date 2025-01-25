@@ -139,7 +139,7 @@ app_license = "agpl-3.0"
 
 doc_events = {
     "Salary Slip": {
-        "before_insert": "hrmscustomization.hrmscustomization.crud_events.fetch_overtime_details"
+        "before_validate": "hrmscustomization.hrmscustomization.crud_events.fetch_overtime_details"
     }
 }
 
