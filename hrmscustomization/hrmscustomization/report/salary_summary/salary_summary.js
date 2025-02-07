@@ -8,7 +8,7 @@ frappe.query_reports["Salary Summary"] = {
             "label": __("Company"),
             "fieldtype": "Link",
             "options": "Company",
-            "reqd": 1, // Mandatory field
+            "reqd": 1,
             "default": frappe.defaults.get_default("company"),
         },
         {
@@ -16,7 +16,7 @@ frappe.query_reports["Salary Summary"] = {
             "label": __("Payroll Entry"),
             "fieldtype": "Link",
             "options": "Payroll Entry",
-            "reqd": 0,
+            "reqd": 1,
         },
         {
             "fieldname": "start_date",
