@@ -155,23 +155,11 @@ doc_events = {
 # Scheduled Tasks
 # ---------------
 
-# scheduler_events = {
-# 	"all": [
-# 		"hrmscustomization.tasks.all"
-# 	],
-# 	"daily": [
-# 		"hrmscustomization.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"hrmscustomization.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"hrmscustomization.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"hrmscustomization.tasks.monthly"
-# 	],
-# }
+scheduler_events = {
+    "monthly": [
+        "hrmscustomization.air_ticket_accrual.accrue_air_tickets"
+    ]
+}
 
 # Testing
 # -------
