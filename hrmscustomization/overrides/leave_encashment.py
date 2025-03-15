@@ -29,5 +29,5 @@ class CustomLeaveEncashment(LeaveEncashment):
                 "Salary Structure", salary_assignment.salary_structure, "leave_encashment_amount_per_day"
             )
             if not per_day_encashment:
-                per_day_encashment = 1
+                per_day_encashment = 0
         self.encashment_amount = self.encashment_days * per_day_encashment
