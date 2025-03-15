@@ -132,7 +132,6 @@ app_license = "agpl-3.0"
 override_doctype_class = {
     "Leave Encashment": "hrmscustomization.overrides.leave_encashment.CustomLeaveEncashment"
 }
-
 # Fixtures
 fixtures = [
     {

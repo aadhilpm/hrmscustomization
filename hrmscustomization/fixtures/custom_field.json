@@ -43,7 +43,7 @@
   "placeholder": null,
   "precision": "",
   "print_hide": 0,
-  "print_hide_if_no_value": 0,
+  "print_hide_if_no_value": 1,
   "print_width": null,
   "read_only": 0,
   "read_only_depends_on": null,
