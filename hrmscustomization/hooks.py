@@ -43,7 +43,10 @@ app_license = "agpl-3.0"
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-# doctype_js = {"doctype" : "public/js/doctype.js"}
+doctype_js = {
+    "Leave Application" : "public/js/leave_application.js",
+    "Salary Slip" : "public/js/salary_slip.js",
+}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
@@ -147,8 +150,9 @@ fixtures = [
 
 doc_events = {
     "Salary Slip": {
-        "before_validate": "hrmscustomization.hrmscustomization.crud_events.fetch_overtime_details"
-    }
+        "before_validate": "hrmscustomization.hrmscustomization.crud_events.fetch_overtime_details",
+        "before_save": "hrmscustomization.events.salary_slip.set_leave_settlement_dates"
+    },
 }
 
 # Scheduled Tasks
