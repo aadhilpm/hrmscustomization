@@ -96,7 +96,7 @@ def get_data(filters: Filters) -> list:
             "Leave Allocation",
             filters={
                 "employee": employee.name,
-                "leave_type": "Annual Leave (Encashment)",
+                "leave_type": "Annual Leave",
                 "docstatus": 1
             },
             fields=["to_date", "new_leaves_allocated"],
