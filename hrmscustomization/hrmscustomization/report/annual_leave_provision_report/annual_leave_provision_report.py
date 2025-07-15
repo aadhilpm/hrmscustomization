@@ -73,7 +73,7 @@ def get_data(filters: Filters) -> list:
         new_allocation = 0
 
         for leave_type in leave_types:
-            if leave_type != "Annual Leave (Encashment)":
+            if leave_type != "Annual Leave":
                 continue
 
             if consolidate_leave_types:
