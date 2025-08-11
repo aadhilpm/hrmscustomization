@@ -33,12 +33,6 @@
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <label for="project" class="form-label">Project</label>
-                            <select class="form-control" id="project" name="project">
-                                <option value="">All Projects</option>
-                            </select>
-                        </div>
-                        <div class="col-md-2">
                             <label for="status" class="form-label">Status</label>
                             <select class="form-control" id="status" name="status">
                                 <option value="">All Status</option>
@@ -136,15 +130,13 @@
                                     <th>Time In</th>
                                     <th>Time Out</th>
                                     <th>Shift</th>
-                                    <th>Project</th>
                                     <th>Status</th>
                                     <th>Working Hours</th>
-                                    <th>Coordinates</th>
                                 </tr>
                             </thead>
                             <tbody id="checkin-tbody">
                                 <tr>
-                                    <td colspan="10" class="text-center">
+                                    <td colspan="8" class="text-center">
                                         <div class="spinner-border" role="status">
                                             <span class="sr-only">Loading...</span>
                                         </div>
@@ -249,7 +241,6 @@ $(document).ready(function() {
             from_date: $('#from_date').val(),
             to_date: $('#to_date').val(),
             department: $('#department').val(),
-            project: $('#project').val(),
             status: $('#status').val()
         };
 
@@ -289,23 +280,6 @@ $(document).ready(function() {
             }
         });
 
-        // Load projects
-        frappe.call({
-            method: 'frappe.client.get_list',
-            args: {
-                doctype: 'Project',
-                fields: ['name', 'project_name'],
-                filters: { status: 'Open' }
-            },
-            callback: function(r) {
-                if (r.message) {
-                    const projectSelect = $('#project');
-                    r.message.forEach(function(project) {
-                        projectSelect.append(`<option value="${project.name}">${project.project_name || project.name}</option>`);
-                    });
-                }
-            }
-        });
     }
 
     function updateSummaryCards(data) {
@@ -353,7 +327,7 @@ $(document).ready(function() {
         if (data.length === 0) {
             tbody.append(`
                 <tr>
-                    <td colspan="10" class="text-center">No data found</td>
+                    <td colspan="8" class="text-center">No data found</td>
                 </tr>
             `);
             return;
@@ -367,9 +341,6 @@ $(document).ready(function() {
 
         // Render rows
         pageData.forEach(function(row) {
-            const coordinates = row.coordinates ? 
-                `<a href="https://www.google.com/maps?q=${row.coordinates}" target="_blank" class="coordinates-link">${row.coordinates}</a>` :
-                '<span class="text-muted">N/A</span>';
 
             const statusClass = getStatusClass(row.status);
             const workingHours = row.working_hours ? parseFloat(row.working_hours).toFixed(2) : '0.00';
@@ -382,10 +353,8 @@ $(document).ready(function() {
                     <td>${row.in_time ? frappe.format(row.in_time, {fieldtype: 'Time'}) : '<span class="text-muted">N/A</span>'}</td>
                     <td>${row.out_time ? frappe.format(row.out_time, {fieldtype: 'Time'}) : '<span class="text-muted">N/A</span>'}</td>
                     <td>${row.shift ? `<a href="/app/shift-type/${row.shift}" target="_blank">${row.shift}</a>` : '<span class="text-muted">N/A</span>'}</td>
-                    <td>${row.custom_project ? `<a href="/app/project/${row.custom_project}" target="_blank">${row.custom_project}</a>` : '<span class="text-muted">N/A</span>'}</td>
                     <td><span class="${statusClass}">${row.status}</span></td>
                     <td>${workingHours}</td>
-                    <td>${coordinates}</td>
                 </tr>
             `);
         });
@@ -486,10 +455,8 @@ $(document).ready(function() {
                 'Time In': row.in_time,
                 'Time Out': row.out_time,
                 'Shift': row.shift,
-                'Project': row.custom_project,
                 'Status': row.status,
                 'Working Hours': row.working_hours,
-                'Coordinates': row.coordinates
             };
         });
 
@@ -509,7 +476,7 @@ $(document).ready(function() {
     function showError(message) {
         $('#checkin-tbody').html(`
             <tr>
-                <td colspan="10" class="text-center text-danger">
+                <td colspan="8" class="text-center text-danger">
                     <i class="fa fa-exclamation-triangle"></i> ${message}
                 </td>
             </tr>

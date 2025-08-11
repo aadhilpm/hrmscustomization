@@ -52,13 +52,6 @@ def get_columns():
             "width": 120
         },
         {
-            "label": _("Project"),
-            "fieldname": "custom_project",
-            "fieldtype": "Link",
-            "options": "Project",
-            "width": 150
-        },
-        {
             "label": _("Status"),
             "fieldname": "status",
             "fieldtype": "Data",
@@ -71,12 +64,6 @@ def get_columns():
             "width": 100,
             "precision": 2
         },
-        {
-            "label": _("Coordinates"),
-            "fieldname": "coordinates",
-            "fieldtype": "Data",
-            "width": 200
-        }
     ]
     
     return columns
@@ -94,21 +81,10 @@ def get_data(filters):
             a.in_time,
             a.out_time,
             a.shift,
-            a.custom_project,
             a.status,
             a.working_hours,
-            CASE 
-                WHEN ei.custom_latitude IS NOT NULL AND ei.custom_longitude IS NOT NULL 
-                THEN CONCAT(ei.custom_latitude, ', ', ei.custom_longitude)
-                ELSE ''
-            END as coordinates
         FROM `tabAttendance` a
         LEFT JOIN `tabEmployee` e ON a.employee = e.name
-        LEFT JOIN `tabEmployee Checkin` ei ON (
-            ei.employee = a.employee 
-            AND DATE(ei.time) = a.attendance_date
-            AND ei.log_type = 'IN'
-        )
         WHERE a.docstatus = 1 {conditions}
         ORDER BY a.attendance_date DESC, a.employee
     """, as_dict=True)
@@ -132,8 +108,6 @@ def get_conditions(filters):
     if filters.get("department"):
         conditions += f" AND e.department = '{filters.get('department')}'"
     
-    if filters.get("project"):
-        conditions += f" AND a.custom_project = '{filters.get('project')}'"
     
     if filters.get("shift"):
         conditions += f" AND a.shift = '{filters.get('shift')}'"
