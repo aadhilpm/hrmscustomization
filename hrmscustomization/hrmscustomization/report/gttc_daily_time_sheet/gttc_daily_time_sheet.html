@@ -1,0 +1,109 @@
+<style>
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .table thead tr {
+        background-color: #dcecf4;
+    }
+    .table th, .table td {
+        padding: 2px !important;
+        text-align: center;
+    }
+    .emp-header {
+        background-color: #f0f0f0;
+        font-weight: bold;
+        text-align: left;
+    }
+    @media print {
+        .table thead tr th {
+            background-color: #dcecf4 !important;
+        }
+        .page-break {
+            page-break-after: always;
+        }
+        /* Last employee ke baad page break mat lagao */
+        .page-break:last-child {
+            page-break-after: auto;
+        }
+    }
+    .emp-header {
+        background-color: #f0f0f0;
+        font-weight: bold;
+        text-align: left;
+    }
+    .total-label {
+        font-weight: bold;
+        background-color: #eef5f9;
+    }
+</style>
+
+{% var last_emp = null; %}
+{% data.forEach(function(row, index) { %}
+
+    {% if (row.employee && row.employee !== last_emp) { %}
+
+        {% if (last_emp !== null) { %}
+            </tbody>
+            </table>
+            </div>
+        {% } %}
+
+        <!-- Employee Section -->
+        <div class="page-break">
+            <!-- Report Header -->
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <p><strong>GTTC Daily Time Sheet</strong></p>
+                    <p>Date Range: {{
+                        frappe.datetime.str_to_user(filters.from_date)
+                    }} - {{
+                        frappe.datetime.str_to_user(filters.to_date)
+                    }}</p>
+                </div>
+                <img style="width: 20%; align-items: center;" src="/assets/hrmscustomization/images/gttc.png" alt="Logo" />
+                <div>
+                    <p><strong>Print Date:</strong> {{ frappe.datetime.nowdate() }}</p>
+
+                </div>
+            </div>
+
+            <!-- Employee Header Table -->
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th colspan="5" class="emp-header">
+                            EMP ID: {{ frappe.format(row.employee, {"fieldtype": "Data"}) }} |
+                            EMP NAME: {{ frappe.format(row.employee_name, {"fieldtype": "Data"}) }}
+                        </th>
+                    </tr>
+                    <tr>
+                        <th>Date</th>
+                        <th>Time In</th>
+                        <th>Time Out</th>
+                        <th>Total Hours</th>
+                        <th>Project ID</th>
+                    </tr>
+                </thead>
+                <tbody>
+        {% last_emp = row.employee; %}
+    {% } %}
+
+    <!-- Row Data -->
+    <tr>
+        <td>{{ frappe.format(row.date, {"fieldtype": "Date"}) }}</td>
+        <td>{{ frappe.format(row.time_in, {"fieldtype": "Time"}) || "" }}</td>
+        <td>{{ frappe.format(row.time_out, {"fieldtype": "Time"}) || "" }}</td>
+        <td style="text-align: right;">
+            {{ frappe.format(row.total_hours, {"fieldtype": "Float", "precision": 2}) || "" }}
+        </td>
+        <td>{{ frappe.format(row.project_id) }}</td>
+    </tr>
+
+    {% if (index === data.length - 1) { %}
+                </tbody>
+            </table>
+        </div>
+    {% } %}
+
+{% }); %}

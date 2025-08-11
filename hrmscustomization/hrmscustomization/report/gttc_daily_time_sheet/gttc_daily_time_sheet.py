@@ -1,0 +1,98 @@
+# Copyright (c) 2025, Aadhil and contributors
+# For license information, please see license.txt
+
+import frappe
+from frappe.utils import getdate, add_days, time_diff_in_hours
+from collections import defaultdict, OrderedDict
+
+def execute(filters=None):
+    columns = get_columns()
+    data = get_data(filters)
+    return columns, data
+
+def get_columns():
+    return [
+        {"label": "Date", "fieldname": "date", "fieldtype": "Date", "width": 100},
+        {"label": "Emp Code", "fieldname": "employee", "fieldtype": "Link", "options": "Employee", "width": 120},
+        {"label": "Emp Name", "fieldname": "employee_name", "fieldtype": "Data", "width": 150},
+        {"label": "Time In", "fieldname": "time_in", "fieldtype": "Time", "width": 100},
+        {"label": "Time Out", "fieldname": "time_out", "fieldtype": "Time", "width": 100},
+        {"label": "Total Hours", "fieldname": "total_hours", "fieldtype": "Data", "width": 180},
+        {"label": "Project ID", "fieldname": "project_id", "fieldtype": "Data", "width": 150},
+    ]
+
+def get_data(filters):
+    from_date = getdate(filters.get("from_date"))
+    to_date = getdate(filters.get("to_date"))
+    employee = filters.get("employee")
+
+    # Build filters for checkins
+    conditions = {"time": ["between", [from_date, to_date]]}
+    if employee:
+        conditions["employee"] = employee
+
+    checkins = frappe.get_all(
+        "Employee Checkin",
+        fields=["employee", "employee_name", "time", "custom_project"],
+        filters=conditions,
+        order_by="employee asc, time asc"
+    )
+
+    # Group checkins by (employee, date)
+    checkin_map = {}
+    employees_in_data = set()
+    for c in checkins:
+        employees_in_data.add((c.employee, c.employee_name))
+        date_str = str(getdate(c.time))
+        checkin_map.setdefault((c.employee, date_str), []).append(c)
+
+    # Get employee list
+    employee_list = []
+    if employee:
+        emp_doc = frappe.get_doc("Employee", employee)
+        employee_list.append((emp_doc.name, emp_doc.employee_name))
+    else:
+        employee_list = sorted(list(employees_in_data))
+
+    # Prepare data
+    data = []
+    for emp_code, emp_name in employee_list:
+        current_date = from_date
+        while current_date <= to_date:
+            date_str = str(current_date)
+            time_in, time_out = None, None
+            project_hours = defaultdict(float)  # project-wise hours
+
+            if (emp_code, date_str) in checkin_map:
+                records = sorted(checkin_map[(emp_code, date_str)], key=lambda x: x.time)
+
+                # First check-in of day
+                time_in = records[0].time.time()
+                # Last check-out of day
+                time_out = records[-1].time.time()
+
+                # Loop in pairs for each record
+                for i in range(0, len(records) - 1, 2):
+                    start_rec = records[i]
+                    end_rec = records[i + 1]
+
+                    if start_rec.custom_project:
+                        hours = time_diff_in_hours(end_rec.time, start_rec.time)
+                        project_hours[start_rec.custom_project] += hours
+
+            # Maintain same order for project_id & hours
+            project_hours_ordered = OrderedDict(sorted(project_hours.items()))
+
+            data.append({
+                "date": current_date,
+                "employee": emp_code,
+                "employee_name": emp_name,
+                "time_in": time_in,
+                "time_out": time_out,
+                "total_hours": ", ".join(str(round(h, 2)) for h in project_hours_ordered.values()) if project_hours_ordered else None,
+                "project_id": ", ".join(str(pid) for pid in project_hours_ordered.keys()) if project_hours_ordered else None
+            })
+
+            current_date = add_days(current_date, 1)
+
+    return data
