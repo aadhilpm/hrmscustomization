@@ -82,7 +82,7 @@ def get_data(filters):
             a.out_time,
             a.shift,
             a.status,
-            a.working_hours,
+            a.working_hours
         FROM `tabAttendance` a
         LEFT JOIN `tabEmployee` e ON a.employee = e.name
         WHERE a.docstatus = 1 {conditions}
