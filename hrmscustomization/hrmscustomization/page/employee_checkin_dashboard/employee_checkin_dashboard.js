@@ -219,7 +219,7 @@ class EmployeeCheckinDashboard {
 		};
 
 		frappe.call({
-			method: 'hrmscustomization.hrmscustomization.hrmscustomization.report.employee_checkin_report.employee_checkin_report.execute',
+			method: 'hrmscustomization.hrmscustomization.report.employee_checkin_report.employee_checkin_report.execute',
 			args: { filters: filters },
 			callback: (r) => {
 				if (r.message) {
