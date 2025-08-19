@@ -23,7 +23,7 @@ def get_record(filters):
 		.inner_join(emp)
 		.on(emp.name == ss.employee)
 		.select(
-			emp.employee_qid.as_('qid_no'),
+			emp.custom_qatar_id.as_('qid_no'),
 			emp.bank_ac_no.as_('bank_ac_no'),
 			emp.iban.as_('iban'),
 			emp.custom_employee_bank_short_name.as_('bank_short_name'),
