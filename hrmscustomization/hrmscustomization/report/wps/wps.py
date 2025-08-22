@@ -2,8 +2,9 @@
 
 import frappe
 from frappe import _
-from frappe.utils import getdate
+from frappe.utils import getdate, flt
 from datetime import datetime
+from hrmscustomization.hrmscustomization.wps_utils import calculate_salary_breakdowns
 
 
 def execute(filters=None):
@@ -26,14 +27,15 @@ def get_record(filters):
 			emp.custom_qatar_id.as_('qid_no'),
 			emp.bank_ac_no.as_('bank_ac_no'),
 			emp.iban.as_('iban'),
-			emp.custom_employee_bank_short_name.as_('bank_short_name'),
+			emp.bank_name.as_('bank_short_name'),
 			ss.name.as_('name'),
 			ss.employee.as_('employee'),
 			ss.employee_name.as_('employee_name'),
 			ss.payroll_frequency.as_('payroll_frequency'),
 			ss.total_working_days.as_('total_working_days'),
 			ss.net_pay.as_('net_salary'),
-			ss.total_deduction.as_('total_deduction')
+			ss.total_deduction.as_('total_deduction'),
+			ss.gross_pay.as_('gross_pay')
 		)
 		.where(ss.docstatus == 1)
 	)
@@ -69,28 +71,27 @@ def get_record(filters):
 		idx += 1
 		if row.get("payroll_frequency") == "Monthly":
 			row['salary_frequency'] = "M"
-
-		base = frappe.db.get_value("Salary Detail", {"parent": row.get("name"), "salary_component": ["like", "%Basic%"]}, "Sum(amount)") or 0
-		housing_allowance = frappe.db.get_value("Salary Detail", {"parent": row.get("name"), "salary_component": ["like", "%Housing Allowance%"]}, "Sum(amount)") or 0
-		food_allowance = frappe.db.get_value("Salary Detail", {"parent": row.get("name"), "salary_component":  ["like", f"%Food Allowance%"] }, "Sum(amount)") or 0
-		transportation_allowance = frappe.db.get_value("Salary Detail", {"parent": row.get("name"), "salary_component":  ["like", "%Transportation Allowance%"]}, "Sum(amount)") or 0
 		
-		# remaining_balance = row.net_salary - (base + housing_allowance + food_allowance + transportation_allowance - row.total_deduction)
-		remaining_balance = row.net_salary - (base)
+		# Convert total_working_days to integer
+		if row.get("total_working_days"):
+			row["total_working_days"] = int(row.get("total_working_days"))
 
+		# Use dynamic calculation based on WPS Settings
+		salary_breakdown = calculate_salary_breakdowns(row)
+		
 		data_to_append = {
 			"sno": idx,
-			"base_salary": base or 0.0,
+			"base_salary": salary_breakdown.get("base_salary", 0.0),
+			"housing_allowance": salary_breakdown.get("housing_allowance", 0.0),
+			"food_allowance": salary_breakdown.get("food_allowance", 0.0),
+			"transportation_allowance": salary_breakdown.get("transportation_allowance", 0.0),
+			"ot_allowance": salary_breakdown.get("ot_allowance", 0.0),
+			"extra_income": salary_breakdown.get("extra_income", 0.0),
 			"extra_hours": 0.0,
-			"ot_allowance": 0.0,
 			"extra_field_1": 0.0,
 			"extra_field_2": 0.0,
 			"payment_type": "Normal Payment",
-			"comments": f"Salary For {month_name} {year}",
-			"housing_allowance": housing_allowance or 0.0,
-			"food_allowance":  food_allowance or 0.0,
-			"transportation_allowance": transportation_allowance or 0.0,
-			"extra_income": remaining_balance or 0.0
+			"comments": f"Salary For {month_name} {year}"
 		}
 		row.update(data_to_append)
 		if row.get("total_deduction"):

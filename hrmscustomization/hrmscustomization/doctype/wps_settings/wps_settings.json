@@ -11,7 +11,9 @@
   "column_break_egkk",
   "payer_bank_short_name",
   "payer_iban",
-  "sif_version"
+  "sif_version",
+  "section_break_salary_components",
+  "salary_component_mappings"
  ],
  "fields": [
   {
@@ -47,6 +49,17 @@
    "fieldname": "payer_qid",
    "fieldtype": "Data",
    "label": "Payer QID"
+  },
+  {
+   "fieldname": "section_break_salary_components",
+   "fieldtype": "Section Break",
+   "label": "Salary Component Mappings"
+  },
+  {
+   "fieldname": "salary_component_mappings",
+   "fieldtype": "Table",
+   "label": "Component Mappings",
+   "options": "WPS Salary Component Mapping"
   }
  ],
  "index_web_pages_for_search": 1,
