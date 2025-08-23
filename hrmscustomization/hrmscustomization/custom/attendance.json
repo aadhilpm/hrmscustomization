@@ -1,0 +1,80 @@
+{
+ "custom_fields": [
+  {
+   "dt": "Attendance",
+   "fieldname": "custom_overtime_section",
+   "fieldtype": "Section Break",
+   "label": "Overtime Details",
+   "insert_after": "early_exit",
+   "collapsible": 1
+  },
+  {
+   "dt": "Attendance",
+   "fieldname": "custom_normal_ot",
+   "fieldtype": "Float",
+   "label": "Normal OT Hours",
+   "insert_after": "custom_overtime_section",
+   "precision": "2",
+   "default": "0",
+   "description": "Regular overtime hours"
+  },
+  {
+   "dt": "Attendance",
+   "fieldname": "custom_holiday_ot",
+   "fieldtype": "Float",
+   "label": "Holiday OT Hours",
+   "insert_after": "custom_normal_ot",
+   "precision": "2",
+   "default": "0",
+   "description": "Overtime hours on weekly holidays"
+  },
+  {
+   "dt": "Attendance",
+   "fieldname": "custom_special_ot",
+   "fieldtype": "Float",
+   "label": "Special OT Hours",
+   "insert_after": "custom_holiday_ot",
+   "precision": "2",
+   "default": "0",
+   "description": "Overtime hours on public holidays"
+  },
+  {
+   "dt": "Attendance",
+   "fieldname": "custom_column_break_ot",
+   "fieldtype": "Column Break",
+   "insert_after": "custom_special_ot"
+  },
+  {
+   "dt": "Attendance",
+   "fieldname": "custom_ot_approved",
+   "fieldtype": "Check",
+   "label": "OT Approved",
+   "insert_after": "custom_column_break_ot",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "dt": "Attendance",
+   "fieldname": "custom_ot_approval_request",
+   "fieldtype": "Link",
+   "label": "OT Approval Request",
+   "options": "Overtime Approval Request",
+   "insert_after": "custom_ot_approved",
+   "read_only": 1
+  },
+  {
+   "dt": "Attendance",
+   "fieldname": "custom_calculated_ot_hours",
+   "fieldtype": "Float",
+   "label": "Calculated OT Hours (Pending)",
+   "insert_after": "custom_ot_approval_request",
+   "precision": "2",
+   "read_only": 1,
+   "description": "System calculated OT hours pending approval"
+  }
+ ],
+ "custom_perms": [],
+ "doctype": "Attendance",
+ "property_setters": [],
+ "sync_on_migrate": 1
+}

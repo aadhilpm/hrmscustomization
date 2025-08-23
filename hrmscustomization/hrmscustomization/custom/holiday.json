@@ -1,0 +1,16 @@
+{
+ "custom_fields": [
+  {
+   "dt": "Holiday",
+   "fieldname": "custom_public_holiday",
+   "fieldtype": "Check",
+   "label": "Public Holiday",
+   "insert_after": "weekly_off",
+   "description": "Check if this is a public holiday (for special overtime calculation)"
+  }
+ ],
+ "custom_perms": [],
+ "doctype": "Holiday",
+ "property_setters": [],
+ "sync_on_migrate": 1
+}

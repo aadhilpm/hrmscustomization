@@ -1,6 +1,15 @@
 {
  "custom_fields": [
   {
+   "dt": "Employee",
+   "fieldname": "custom_overtime_eligible",
+   "fieldtype": "Check",
+   "label": "Overtime Eligible",
+   "insert_after": "employment_type",
+   "default": "1",
+   "description": "Check if this employee is eligible for overtime calculation"
+  },
+  {
    "_assign": null,
    "_comments": null,
    "_liked_by": null,

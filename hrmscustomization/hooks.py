@@ -153,6 +153,10 @@ doc_events = {
         "before_validate": "hrmscustomization.hrmscustomization.crud_events.fetch_overtime_details",
         "before_save": "hrmscustomization.events.salary_slip.set_leave_settlement_dates"
     },
+    "Attendance": {
+        "on_submit": "hrmscustomization.hrmscustomization.overtime_calculation.calculate_overtime_on_attendance",
+        "validate": "hrmscustomization.hrmscustomization.overtime_calculation.validate_overtime_approval"
+    }
 }
 
 # Scheduled Tasks
