@@ -70,16 +70,17 @@ def get_columns():
 
 
 def get_data(filters):
-    """Fetch attendance data with employee details"""
+    """Fetch attendance data with employee checkin details"""
+    from frappe.utils import getdate, time_diff_in_hours
+    
+    # Get attendance records
     conditions = get_conditions(filters)
     
-    data = frappe.db.sql(f"""
+    attendance_data = frappe.db.sql(f"""
         SELECT 
             a.employee,
             e.employee_name,
             a.attendance_date,
-            a.in_time,
-            a.out_time,
             a.shift,
             a.status,
             a.working_hours
@@ -89,7 +90,31 @@ def get_data(filters):
         ORDER BY a.attendance_date DESC, a.employee
     """, as_dict=True)
     
-    return data
+    # For each attendance record, get the first and last checkin times
+    for record in attendance_data:
+        # Get all checkins for this employee on this date
+        checkins = frappe.db.sql("""
+            SELECT 
+                time
+            FROM `tabEmployee Checkin`
+            WHERE employee = %(employee)s
+                AND DATE(time) = %(date)s
+            ORDER BY time
+        """, {
+            'employee': record['employee'],
+            'date': record['attendance_date']
+        }, as_dict=True)
+        
+        if checkins:
+            # First checkin is time in
+            record['in_time'] = checkins[0]['time'].time() if checkins[0]['time'] else None
+            # Last checkin is time out (if more than one checkin)
+            record['out_time'] = checkins[-1]['time'].time() if len(checkins) > 1 and checkins[-1]['time'] else None
+        else:
+            record['in_time'] = None
+            record['out_time'] = None
+    
+    return attendance_data
 
 
 def get_conditions(filters):
