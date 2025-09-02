@@ -15,7 +15,7 @@ def set_leave_settlement_dates(doc, method):
         filters={
             "employee": doc.employee,
             "status": "Approved",
-            "leave_type": "Annual Leave (Encashment)"
+            "leave_type": "Annual Leave"
         },
         fields=["from_date", "to_date", "total_leave_days"],
         order_by="creation desc",
@@ -65,7 +65,7 @@ def apply_dynamic_month_lwp(doc):
         filters={
             "employee": doc.employee,
             "status": "Approved",
-            "leave_type": "Annual Leave (Encashment)"
+            "leave_type": "Annual Leave"
         },
         fields=["to_date"],
         order_by="creation desc",
@@ -113,7 +113,7 @@ def apply_rejoining_lwp(doc):
         filters={
             "employee": doc.employee,
             "status": "Approved",
-            "leave_type": "Annual Leave (Encashment)"
+            "leave_type": "Annual Leave"
         },
         fields=["from_date", "to_date"],
         order_by="creation desc",
@@ -158,7 +158,7 @@ def get_encashment_leave(employee):
         filters={
             "employee": employee,
             "status": "Approved",
-            "leave_type": "Annual Leave (Encashment)"
+            "leave_type": "Annual Leave"
         },
         fields=["from_date", "to_date", "total_leave_days"],
         order_by="creation desc",
