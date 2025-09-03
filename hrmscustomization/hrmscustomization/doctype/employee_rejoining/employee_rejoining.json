@@ -16,9 +16,7 @@
   "leave_days",
   "leave_type",
   "return",
-  "return_date",
-  "amended_from",
-  "amended_from"
+  "return_date"
  ],
  "fields": [
   {
@@ -55,11 +53,11 @@
    "label": "Leave Days"
   },
   {
-   "default": "Annual Leave (Encashment)",
+   "default": "Annual Leave",
    "fieldname": "leave_type",
    "fieldtype": "Select",
    "label": "Leave Type",
-   "options": "\nAnnual Leave (Encashment)"
+   "options": "\nAnnual Leave"
   },
   {
    "default": "0",
@@ -73,39 +71,19 @@
    "label": "Return Date"
   },
   {
-   "fieldname": "amended_from",
-   "fieldtype": "Link",
-   "label": "Amended From",
-   "no_copy": 1,
-   "options": "Employee Rejoining",
-   "print_hide": 1,
-   "read_only": 1,
-   "search_index": 1
-  },
-  {
    "fieldname": "section_break_xr4u",
    "fieldtype": "Section Break"
   },
   {
    "fieldname": "column_break_rxgn",
    "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "amended_from",
-   "fieldtype": "Link",
-   "label": "Amended From",
-   "no_copy": 1,
-   "options": "Employee Rejoining",
-   "print_hide": 1,
-   "read_only": 1,
-   "search_index": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-07-08 07:48:28.964205",
+ "modified": "2025-09-03 12:46:14.904285",
  "modified_by": "Administrator",
  "module": "Hrmscustomization",
  "name": "Employee Rejoining",
