@@ -8,7 +8,7 @@ frappe.ui.form.on('Employee Rejoining', {
                 filters: {
                     employee: frm.doc.employee,
                     status: 'Approved',
-                    leave_type: 'Annual Leave (Encashment)'
+                    leave_type: 'Annual Leave'
                 },
                 fields: ['from_date', 'to_date'],
                 order_by: 'creation desc',
@@ -20,11 +20,10 @@ frappe.ui.form.on('Employee Rejoining', {
                     frm.set_value('leave_start_date', leave.from_date);
                     frm.set_value('expected_end_date', leave.to_date);
 
-                    // Calculate days difference
                     const diff = frappe.datetime.get_diff(leave.to_date, leave.from_date) + 1;
                     frm.set_value('leave_days', diff);
                 } else {
-                    frappe.msgprint('No Approved Leave Application found with Leave Type "Annual Leave (Encashment)" for this employee');
+                    frappe.msgprint('No Approved Leave Application found with Leave Type "Annual Leave" for this employee');
                     frm.set_value('leave_start_date', '');
                     frm.set_value('expected_end_date', '');
                     frm.set_value('leave_days', '');
@@ -43,7 +42,6 @@ frappe.ui.form.on('Employee Rejoining', {
     },
 
     refresh: function(frm) {
-        // Apply visibility on refresh
         if (frm.doc.return) {
             frm.set_df_property('return_date', 'hidden', 0);
         } else {
