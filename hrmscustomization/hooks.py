@@ -45,7 +45,7 @@ app_license = "agpl-3.0"
 # include js in doctype views
 doctype_js = {
     # "Leave Application" : "public/js/leave_application.js",
-    # "Salary Slip" : "public/js/salary_slip.js",
+    "Salary Slip" : "public/js/salary_slip.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
