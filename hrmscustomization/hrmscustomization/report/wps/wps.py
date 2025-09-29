@@ -2,16 +2,16 @@
 
 import frappe
 from frappe import _
-from frappe.utils import getdate, flt
+from frappe.utils import getdate
 from datetime import datetime
 from hrmscustomization.hrmscustomization.wps_utils import calculate_salary_breakdowns
 
 
 def execute(filters=None):
-	columns, data = [], []
-	columns = get_columns(filters)
-	data = get_record(filters)
+	columns = get_columns(filters or {})
+	data = get_record(filters or {})
 	return columns, data
+
 
 def get_record(filters):
 	data = []
@@ -21,8 +21,7 @@ def get_record(filters):
 
 	query = (
 		frappe.qb.from_(ss)
-		.inner_join(emp)
-		.on(emp.name == ss.employee)
+		.inner_join(emp).on(emp.name == ss.employee)
 		.select(
 			emp.custom_qatar_id.as_('qid_no'),
 			emp.bank_ac_no.as_('bank_ac_no'),
@@ -32,7 +31,7 @@ def get_record(filters):
 			ss.employee.as_('employee'),
 			ss.employee_name.as_('employee_name'),
 			ss.payroll_frequency.as_('payroll_frequency'),
-			ss.total_working_days.as_('total_working_days'),
+			ss.payment_days.as_('total_working_days'),
 			ss.net_pay.as_('net_salary'),
 			ss.total_deduction.as_('total_deduction'),
 			ss.gross_pay.as_('gross_pay')
@@ -40,48 +39,87 @@ def get_record(filters):
 		.where(ss.docstatus == 1)
 	)
 
+	# Filters
 	if filters.get('from_date'):
 		query = query.where(ss.start_date >= filters.get('from_date'))
-
 	if filters.get('to_date'):
 		query = query.where(ss.end_date <= filters.get('to_date'))
-
 	if filters.get('department'):
 		query = query.where(ss.department == filters.get('department'))
-
 	if filters.get('from_range'):
 		query = query.where(ss.net_pay >= filters.get('from_range'))
-
 	if filters.get('to_range'):
-		query = query.where(ss.net_pay <= filters.get('to_range'))	
-	
+		query = query.where(ss.net_pay <= filters.get('to_range'))
 	if filters.get('employees'):
 		query = query.where(ss.employee.isin(filters.get('employees')))
 
-
 	data = query.run(as_dict=True)
 
-	month_name = getdate(filters.from_date).strftime("%B")
-	year = getdate(filters.from_date).strftime("%Y")
+	# ---- NEW: fetch Basic (abbr "B") default_amount for all fetched slips in one shot ----
+	base_map = {}
+	if data:
+		sd = frappe.qb.DocType("Salary Detail")
+		slip_names = [r["name"] for r in data]
+
+		# Match either abbr == "B" or salary_component == "Basic"
+		cond_basic = (sd.abbr == "B") | (sd.salary_component == "Basic")
+
+		base_rows = (
+			frappe.qb.from_(sd)
+			.select(sd.parent, sd.default_amount, sd.amount)
+			.where(
+				(sd.parent.isin(slip_names))
+				& (sd.parenttype == "Salary Slip")
+				& cond_basic
+			)
+		).run(as_dict=True)
+
+		for br in base_rows:
+			# Prefer default_amount; fall back to amount; else 0.0
+			base_map[br["parent"]] = br.get("default_amount") or br.get("amount") or 0.0
+	# ---- END NEW ----
+
+	# Month label + totals
+	if filters.get("from_date"):
+		month_name = getdate(filters.from_date).strftime("%B")
+		year = getdate(filters.from_date).strftime("%Y")
+		salary_month = getdate(filters.from_date).strftime("%Y%m")
+	else:
+		# Safe fallbacks if no date filter was provided
+		today = datetime.today()
+		month_name = today.strftime("%B")
+		year = today.strftime("%Y")
+		salary_month = today.strftime("%Y%m")
 
 	total_records = len(data)
-	total_salary = sum((row.get("net_salary", 0)) for row in data)
+	total_salary = sum((row.get("net_salary", 0) or 0) for row in data)
+
+	# Build each row
 	idx = 0
 	for row in data:
 		idx += 1
+
 		if row.get("payroll_frequency") == "Monthly":
 			row['salary_frequency'] = "M"
-		
-		# Convert total_working_days to integer
-		if row.get("total_working_days"):
-			row["total_working_days"] = int(row.get("total_working_days"))
 
-		# Use dynamic calculation based on WPS Settings
+		# Ensure integer working days (report expects integer)
+		if row.get("total_working_days") is not None:
+			try:
+				row["total_working_days"] = int(row.get("total_working_days"))
+			except Exception:
+				pass
+
+		# Existing dynamic calc for other fields (kept)
 		salary_breakdown = calculate_salary_breakdowns(row)
-		
+
+		# ---- NEW: override base_salary from Salary Detail (Basic / abbr "B") ----
+		base_from_slip = base_map.get(row["name"])
+		effective_base = base_from_slip if base_from_slip is not None else salary_breakdown.get("base_salary", 0.0)
+		# ---- END NEW ----
+
 		data_to_append = {
 			"sno": idx,
-			"base_salary": salary_breakdown.get("base_salary", 0.0),
+			"base_salary": effective_base,
 			"housing_allowance": salary_breakdown.get("housing_allowance", 0.0),
 			"food_allowance": salary_breakdown.get("food_allowance", 0.0),
 			"transportation_allowance": salary_breakdown.get("transportation_allowance", 0.0),
@@ -91,18 +129,17 @@ def get_record(filters):
 			"extra_field_1": 0.0,
 			"extra_field_2": 0.0,
 			"payment_type": "Normal Payment",
-			"comments": f"Salary For {month_name} {year}"
+			"comments": f"Salary For {month_name} {year}",
 		}
 		row.update(data_to_append)
-		if row.get("total_deduction"):
-			row["deduction_reason_code"] = 4
-		else:
-			row["deduction_reason_code"] = 0
 
+		# Deduction reason
+		row["deduction_reason_code"] = 4 if (row.get("total_deduction") or 0) else 0
+
+	# Header records
 	today = datetime.today()
 	now = datetime.now()
-	salary_month = getdate(filters.from_date).strftime("%Y%m")
-	
+
 	headers = {
 		"sno": frappe.db.get_single_value('WPS Settings', 'employer_eid'),
 		"qid_no": today.strftime("%Y%m%d"),
@@ -114,9 +151,10 @@ def get_record(filters):
 		"total_working_days": salary_month,
 		"net_salary": total_salary,
 		"base_salary": total_records,
-		"extra_hours": frappe.db.get_single_value('WPS Settings', 'sif_version')
+		"extra_hours": frappe.db.get_single_value('WPS Settings', 'sif_version'),
 	}
 	data.insert(0, headers)
+
 	title_headers = {
 		"sno": "Record Sequence",
 		"qid_no": "Employee QID",
@@ -131,153 +169,31 @@ def get_record(filters):
 		"extra_hours": "Extra hours",
 		"extra_income": "Extra income",
 		"total_deduction": "Deductions",
-        "payment_type": "Payment Type",
+		"payment_type": "Payment Type",
 		"comments": "Notes / Comments",
-        "housing_allowance": "Housing Allowance",
-        "food_allowance": "Food Allowance",
-        "transportation_allowance": "Transportation Allowance",
-		"ot_allowance": "Over Time Allowance",
-		"deduction_reason_code": "Deduction Reason Code",
-		"extra_field_1": "Extra Field 1",
-		"extra_field_2": "Extra Field 2",
 	}
 	data.insert(1, title_headers)
+
 	return data
 
 
 def get_columns(filters):
+	# Header row columns (SIF file metadata)
 	columns = [
-		{
-			"label": _("Employer EID"),
-			"fieldname": "sno",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _("File Creation Date"),
-			"fieldname": "qid_no",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _("File Creation Time"),
-			"fieldname": "visa_id",
-			"fieldtype": "Data",
-			"width": 180
-		},
-		{
-			"label": _("Payer EID"),
-			"fieldname": "employee_name",
-			"fieldtype": "Data",
-			"width": 180
-		},
-		{
-			"label": _("Payer QID"),
-			"fieldname": "bank_short_name",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _("Payer Bank Short Name"),
-			"fieldname": "iban",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _("Payer IBAN"),
-			"fieldname": "salary_frequency",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _("Salary Year and Month"),
-			"fieldname": "total_working_days",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _("Total Salaries"),
-			"fieldname": "net_salary",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _("Total Records"),
-			"fieldname": "base_salary",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _("SIF Version"),
-			"fieldname": "extra_hours",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _(""),
-			"fieldname": "extra_income",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _(""),
-			"fieldname": "total_deduction",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _(""),
-			"fieldname": "payment_type",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _(""),
-			"fieldname": "comments",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _(""),
-			"fieldname": "housing_allowance",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _(""),
-			"fieldname": "food_allowance",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _(""),
-			"fieldname": "transportation_allowance",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _(""),
-			"fieldname": "ot_allowance",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _(""),
-			"fieldname": "deduction_reason_code",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _(""),
-			"fieldname": "extra_field_1",
-			"fieldtype": "Data",
-			"width": 150
-		},
-		{
-			"label": _(""),
-			"fieldname": "extra_field_2",
-			"fieldtype": "Data",
-			"width": 150
-		},
+		{"label": _("Employer EID"), "fieldname": "sno", "fieldtype": "Data", "width": 150},
+		{"label": _("File Creation Date"), "fieldname": "qid_no", "fieldtype": "Data", "width": 150},
+		{"label": _("File Creation Time"), "fieldname": "visa_id", "fieldtype": "Data", "width": 180},
+		{"label": _("Payer EID"), "fieldname": "employee_name", "fieldtype": "Data", "width": 180},
+		{"label": _("Payer QID"), "fieldname": "bank_short_name", "fieldtype": "Data", "width": 150},
+		{"label": _("Payer Bank Short Name"), "fieldname": "iban", "fieldtype": "Data", "width": 150},
+		{"label": _("Payer IBAN"), "fieldname": "salary_frequency", "fieldtype": "Data", "width": 150},
+		{"label": _("Salary Year and Month"), "fieldname": "total_working_days", "fieldtype": "Data", "width": 150},
+		{"label": _("Total Salaries"), "fieldname": "net_salary", "fieldtype": "Data", "width": 150},
+		{"label": _("Total Records"), "fieldname": "base_salary", "fieldtype": "Data", "width": 150},
+		{"label": _("SIF Version"), "fieldname": "extra_hours", "fieldtype": "Data", "width": 150},
+		{"label": _(""), "fieldname": "extra_income", "fieldtype": "Data", "width": 150},
+		{"label": _(""), "fieldname": "total_deduction", "fieldtype": "Data", "width": 150},
+		{"label": _(""), "fieldname": "payment_type", "fieldtype": "Data", "width": 150},
+		{"label": _(""), "fieldname": "comments", "fieldtype": "Data", "width": 150},
 	]
 	return columns
