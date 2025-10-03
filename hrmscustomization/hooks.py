@@ -156,6 +156,9 @@ doc_events = {
     "Attendance": {
         "on_submit": "hrmscustomization.hrmscustomization.overtime_calculation.calculate_overtime_on_attendance",
         "validate": "hrmscustomization.hrmscustomization.overtime_calculation.validate_overtime_approval"
+    },
+    "Leave Encashment": {
+        "before_validate": "hrmscustomization.events.leave_encashment.cap_encashment_days",
     }
 }
 
