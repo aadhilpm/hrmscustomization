@@ -14,6 +14,11 @@
   "from_date",
   "to_date",
   "amended_from",
+  "section_break_rnjh",
+  "sponsor",
+  "get_employees",
+  "column_break_lwog",
+  "salary_mode",
   "section_break_nteb",
   "employees"
  ],
@@ -87,12 +92,38 @@
    "fieldname": "payroll_entry",
    "fieldtype": "Check",
    "label": "Payroll Entry"
+  },
+  {
+   "fieldname": "section_break_rnjh",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "sponsor",
+   "fieldtype": "Link",
+   "label": "Sponsor",
+   "options": "Sponsor"
+  },
+  {
+   "fieldname": "column_break_lwog",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Bank",
+   "fieldname": "salary_mode",
+   "fieldtype": "Select",
+   "label": "Salary Mode",
+   "options": "Bank\nCash\nCheck"
+  },
+  {
+   "fieldname": "get_employees",
+   "fieldtype": "Button",
+   "label": "Get Employees"
   }
  ],
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2025-09-06 14:16:22.760649",
+ "modified": "2025-10-08 15:27:34.283523",
  "modified_by": "Administrator",
  "module": "Hrmscustomization",
  "name": "WPS",

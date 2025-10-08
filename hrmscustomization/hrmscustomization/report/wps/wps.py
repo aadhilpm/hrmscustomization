@@ -140,14 +140,24 @@ def get_record(filters):
 	today = datetime.today()
 	now = datetime.now()
 
+	# Fetch sponsor details if sponsor filter is provided
+	sponsor_data = {}
+	if filters.get('sponsor'):
+		sponsor_data = frappe.db.get_value(
+			'Sponsor',
+			filters.get('sponsor'),
+			['employer_eid', 'payer_eid', 'payer_bank_short_name', 'payer_iban'],
+			as_dict=True
+		) or {}
+
 	headers = {
-		"sno": frappe.db.get_single_value('WPS Settings', 'employer_eid'),
+		"sno": sponsor_data.get('employer_eid') or frappe.db.get_single_value('WPS Settings', 'employer_eid'),
 		"qid_no": today.strftime("%Y%m%d"),
 		"visa_id": now.strftime("%H%M"),
-		"employee_name": frappe.db.get_single_value('WPS Settings', 'payer_eid'),
+		"employee_name": sponsor_data.get('payer_eid') or frappe.db.get_single_value('WPS Settings', 'payer_eid'),
 		"bank_short_name": frappe.db.get_single_value('WPS Settings', 'payer_qid'),
-		"iban": frappe.db.get_single_value('WPS Settings', 'payer_bank_short_name'),
-		"salary_frequency": frappe.db.get_single_value('WPS Settings', 'payer_iban'),
+		"iban": sponsor_data.get('payer_bank_short_name') or frappe.db.get_single_value('WPS Settings', 'payer_bank_short_name'),
+		"salary_frequency": sponsor_data.get('payer_iban') or frappe.db.get_single_value('WPS Settings', 'payer_iban'),
 		"total_working_days": salary_month,
 		"net_salary": total_salary,
 		"base_salary": total_records,

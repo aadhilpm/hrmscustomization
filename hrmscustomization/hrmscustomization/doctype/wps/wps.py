@@ -47,6 +47,40 @@ class WPS(Document):
 			filters['department'] = self.department
 
 		return filters
+
+	@frappe.whitelist()
+	def get_filtered_employees(self):
+		employee_filters = {}
+
+		if self.sponsor:
+			employee_filters['custom_sponsor'] = self.sponsor
+
+		if self.salary_mode:
+			employee_filters['salary_mode'] = self.salary_mode
+
+		employees = frappe.db.get_all("Employee", filters=employee_filters, fields=["name as employee"])
+
+		if not employees:
+			frappe.msgprint(_("No employees found matching the selected filters"))
+			return
+
+		employee_list = [emp.employee for emp in employees]
+
+		filters = self.get_filters()
+
+		already_added_employees = self.get_employees()
+		if already_added_employees:
+			filters['employee'] = ["not in", already_added_employees]
+
+		filters['employee'] = ["in", employee_list] if 'employee' not in filters else ["in", list(set(employee_list) - set(filters.get('employee', [])))]
+
+		data = frappe.db.get_all("Salary Slip", filters=filters, fields=[
+			"name as salary_slip", "employee", "net_pay as amount"
+		])
+
+		self.set("employees", [])
+		for row in data:
+			self.append("employees", row)
 	
 	def get_employees(self):
 		wps = frappe.qb.DocType("WPS")
@@ -109,6 +143,9 @@ class WPS(Document):
 
 		if self.department:
 			filters['department'] = self.department
+
+		if self.sponsor:
+			filters['sponsor'] = self.sponsor
 
 		return filters
 

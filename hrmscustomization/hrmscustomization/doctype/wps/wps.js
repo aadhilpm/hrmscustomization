@@ -16,4 +16,13 @@ frappe.ui.form.on("WPS", {
         }
 
     },
+    get_employees(frm) {
+        frm.call({
+            method: "get_filtered_employees",
+            doc: frm.doc,
+            callback: function() {
+                frm.refresh_field("employees");
+            }
+        });
+    }
 });
