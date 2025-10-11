@@ -70,9 +70,14 @@ class WPS(Document):
 
 		already_added_employees = self.get_employees()
 		if already_added_employees:
-			filters['employee'] = ["not in", already_added_employees]
+			# Exclude employees that are already added to other WPS records
+			employee_list = list(set(employee_list) - set(already_added_employees))
 
-		filters['employee'] = ["in", employee_list] if 'employee' not in filters else ["in", list(set(employee_list) - set(filters.get('employee', [])))]
+		if not employee_list:
+			frappe.msgprint(_("No employees remaining after filtering"))
+			return
+
+		filters['employee'] = ["in", employee_list]
 
 		data = frappe.db.get_all("Salary Slip", filters=filters, fields=[
 			"name as salary_slip", "employee", "net_pay as amount"
