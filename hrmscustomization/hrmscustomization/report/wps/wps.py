@@ -161,7 +161,6 @@ def get_record(filters):
 		"total_working_days": salary_month,
 		"net_salary": total_salary,
 		"base_salary": total_records,
-		"extra_hours": frappe.db.get_single_value('WPS Settings', 'sif_version'),
 	}
 	data.insert(0, headers)
 
@@ -200,10 +199,5 @@ def get_columns(filters):
 		{"label": _("Salary Year and Month"), "fieldname": "total_working_days", "fieldtype": "Data", "width": 150},
 		{"label": _("Total Salaries"), "fieldname": "net_salary", "fieldtype": "Data", "width": 150},
 		{"label": _("Total Records"), "fieldname": "base_salary", "fieldtype": "Data", "width": 150},
-		{"label": _("SIF Version"), "fieldname": "extra_hours", "fieldtype": "Data", "width": 150},
-		{"label": _(""), "fieldname": "extra_income", "fieldtype": "Data", "width": 150},
-		{"label": _(""), "fieldname": "total_deduction", "fieldtype": "Data", "width": 150},
-		{"label": _(""), "fieldname": "payment_type", "fieldtype": "Data", "width": 150},
-		{"label": _(""), "fieldname": "comments", "fieldtype": "Data", "width": 150},
 	]
 	return columns
