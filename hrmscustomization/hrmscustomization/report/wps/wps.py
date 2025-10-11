@@ -57,9 +57,11 @@ def get_record(filters):
 
 	# ---- NEW: fetch Basic (abbr "B") default_amount for all fetched slips in one shot ----
 	base_map = {}
+	employee_base_map = {}
 	if data:
 		sd = frappe.qb.DocType("Salary Detail")
 		slip_names = [r["name"] for r in data]
+		employee_names = [r["employee"] for r in data]
 
 		# Match either abbr == "B" or salary_component == "Basic"
 		cond_basic = (sd.abbr == "B") | (sd.salary_component == "Basic")
@@ -77,6 +79,20 @@ def get_record(filters):
 		for br in base_rows:
 			# Prefer default_amount; fall back to amount; else 0.0
 			base_map[br["parent"]] = br.get("default_amount") or br.get("amount") or 0.0
+
+		# Fetch base salary from Salary Structure Assignment as fallback
+		ssa = frappe.qb.DocType("Salary Structure Assignment")
+		ssa_rows = (
+			frappe.qb.from_(ssa)
+			.select(ssa.employee, ssa.base)
+			.where(ssa.employee.isin(employee_names))
+			.orderby(ssa.from_date, order=frappe.qb.desc)
+		).run(as_dict=True)
+
+		# Create a map of employee to their latest base salary
+		for ssa_row in ssa_rows:
+			if ssa_row["employee"] not in employee_base_map:
+				employee_base_map[ssa_row["employee"]] = ssa_row.get("base") or 0.0
 	# ---- END NEW ----
 
 	# Month label + totals
@@ -113,8 +129,16 @@ def get_record(filters):
 		salary_breakdown = calculate_salary_breakdowns(row)
 
 		# ---- NEW: override base_salary from Salary Detail (Basic / abbr "B") ----
+		# Priority: 1. Salary Detail from slip, 2. Salary Structure Assignment, 3. salary_breakdown calculation
 		base_from_slip = base_map.get(row["name"])
-		effective_base = base_from_slip if base_from_slip is not None else salary_breakdown.get("base_salary", 0.0)
+		base_from_structure = employee_base_map.get(row["employee"])
+
+		if base_from_slip is not None:
+			effective_base = base_from_slip
+		elif base_from_structure is not None:
+			effective_base = base_from_structure
+		else:
+			effective_base = salary_breakdown.get("base_salary", 0.0)
 		# ---- END NEW ----
 
 		data_to_append = {
