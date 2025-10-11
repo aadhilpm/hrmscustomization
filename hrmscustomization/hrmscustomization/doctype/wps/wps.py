@@ -121,8 +121,16 @@ class WPS(Document):
 			as_dict=True,
 			ignore_prepared_report=True,
 		)
-		employer_id = frappe.db.get_single_value('WPS Settings', 'employer_eid')
-		bank = frappe.db.get_single_value('WPS Settings', 'payer_bank_short_name')
+
+		# Get employer_eid and bank from linked Sponsor doctype
+		if self.sponsor:
+			sponsor_doc = frappe.get_doc("Sponsor", self.sponsor)
+			employer_id = sponsor_doc.employer_eid or ""
+			bank = sponsor_doc.payer_bank_short_name or ""
+		else:
+			employer_id = ""
+			bank = ""
+
 		today = datetime.today()
 		now = datetime.now()
 		creation_date = today.strftime("%Y%m%d")
