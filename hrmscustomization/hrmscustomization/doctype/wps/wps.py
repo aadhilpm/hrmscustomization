@@ -128,12 +128,64 @@ class WPS(Document):
 		creation_date = today.strftime("%Y%m%d")
 		creation_time = now.strftime("%H%M")
 		filename = f"SIF_{employer_id}_{bank}_{creation_date}_{creation_time}"
-		report_data = frappe._dict()
-		report_data["columns"] = columns
-		report_data["result"] = data
 
-		xlsx_data, column_widths = build_xlsx_data(report_data, [], 1, ignore_visible_idx=True)
-		return to_csv(xlsx_data), filename
+		# Generate custom WPS CSV format
+		csv_content = self.generate_wps_csv(data)
+		return csv_content, filename
+
+	def generate_wps_csv(self, data):
+		"""Generate WPS CSV with proper format - first 3 rows have special formatting"""
+		from io import StringIO
+
+		output = StringIO()
+
+		# All fields in order
+		all_fields = ["sno", "qid_no", "visa_id", "employee_name", "bank_short_name",
+		              "iban", "salary_frequency", "total_working_days", "net_salary", "base_salary",
+		              "extra_hours", "extra_income", "total_deduction", "payment_type", "comments"]
+
+		# First row: Column headers for the first 10 fields only
+		header_labels = [
+			"Employer EID", "File Creation Date", "File Creation Time", "Payer EID", "Payer QID",
+			"Payer Bank Short Name", "Payer IBAN", "Salary Year and Month", "Total Salaries", "Total Records"
+		]
+		# Add 5 empty columns for header row
+		header_row = [f'"{label}"' for label in header_labels] + ["", "", "", "", ""]
+		output.write(",".join(header_row) + "\n")
+
+		# Process remaining rows from data
+		for idx, row in enumerate(data):
+			row_values = []
+
+			for field_idx, field in enumerate(all_fields):
+				value = row.get(field, "")
+
+				# For first data row only (idx 0 = second CSV row), last 5 fields are empty
+				# For second data row (idx 1 = third CSV row = title headers), show all 15 field labels
+				if idx == 0 and field_idx >= 10:
+					# First data row - empty last 5 columns
+					row_values.append("")
+				elif idx == 1:
+					# Second data row - this is the title headers row, show the label
+					# The labels are already in the row data from the report
+					if value is None or value == "":
+						row_values.append("")
+					elif isinstance(value, str):
+						row_values.append(f'"{value.replace(chr(34), chr(34)+chr(34))}"')
+					else:
+						row_values.append(str(value))
+				else:
+					# All other rows - show actual data
+					if value is None or value == "":
+						row_values.append("")
+					elif isinstance(value, str):
+						row_values.append(f'"{value.replace(chr(34), chr(34)+chr(34))}"')
+					else:
+						row_values.append(str(value))
+
+			output.write(",".join(row_values) + "\n")
+
+		return output.getvalue()
 	
 	def get_report_filters(self):
 		filters = {

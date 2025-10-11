@@ -185,6 +185,11 @@ def get_record(filters):
 		"total_working_days": salary_month,
 		"net_salary": total_salary,
 		"base_salary": total_records,
+		"extra_hours": "",
+		"extra_income": "",
+		"total_deduction": "",
+		"payment_type": "",
+		"comments": ""
 	}
 	data.insert(0, headers)
 
@@ -211,7 +216,8 @@ def get_record(filters):
 
 
 def get_columns(filters):
-	# Header row columns (SIF file metadata)
+	# All 15 columns for report display
+	# CSV export will filter first 2 rows to show only first 10 columns via get_data_for_csv() in JS
 	columns = [
 		{"label": _("Employer EID"), "fieldname": "sno", "fieldtype": "Data", "width": 150},
 		{"label": _("File Creation Date"), "fieldname": "qid_no", "fieldtype": "Data", "width": 150},
@@ -223,5 +229,10 @@ def get_columns(filters):
 		{"label": _("Salary Year and Month"), "fieldname": "total_working_days", "fieldtype": "Data", "width": 150},
 		{"label": _("Total Salaries"), "fieldname": "net_salary", "fieldtype": "Data", "width": 150},
 		{"label": _("Total Records"), "fieldname": "base_salary", "fieldtype": "Data", "width": 150},
+		{"label": _("Extra Hours"), "fieldname": "extra_hours", "fieldtype": "Data", "width": 150},
+		{"label": _("Extra Income"), "fieldname": "extra_income", "fieldtype": "Data", "width": 150},
+		{"label": _("Total Deduction"), "fieldname": "total_deduction", "fieldtype": "Data", "width": 150},
+		{"label": _("Payment Type"), "fieldname": "payment_type", "fieldtype": "Data", "width": 150},
+		{"label": _("Comments"), "fieldname": "comments", "fieldtype": "Data", "width": 200},
 	]
 	return columns
