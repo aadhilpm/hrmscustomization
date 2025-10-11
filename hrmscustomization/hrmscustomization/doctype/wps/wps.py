@@ -10,7 +10,7 @@ from datetime import datetime
 
 class WPS(Document):
 	def validate(self):
-		self.get_data_from_slip()
+		pass
 
 	def on_submit(self):
 		if not self.employees:
