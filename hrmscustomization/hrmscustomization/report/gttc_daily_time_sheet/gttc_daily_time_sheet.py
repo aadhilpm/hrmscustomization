@@ -10,6 +10,7 @@ def execute(filters=None):
     data = get_data(filters)
     return columns, data
 
+
 def get_columns():
     return [
         {"label": "Date", "fieldname": "date", "fieldtype": "Date", "width": 100},
@@ -17,9 +18,13 @@ def get_columns():
         {"label": "Emp Name", "fieldname": "employee_name", "fieldtype": "Data", "width": 150},
         {"label": "Time In", "fieldname": "time_in", "fieldtype": "Time", "width": 100},
         {"label": "Time Out", "fieldname": "time_out", "fieldtype": "Time", "width": 100},
-        {"label": "Total Hours", "fieldname": "total_hours", "fieldtype": "Data", "width": 120},  # Data instead of Float
-        {"label": "Project ID", "fieldname": "project_id", "fieldtype": "Data", "width": 150},
+        {"label": "Project IN", "fieldname": "project_in", "fieldtype": "Data", "width": 150},
+        {"label": "Project OUT", "fieldname": "project_out", "fieldtype": "Data", "width": 150},
+        {"label": "Total Hours", "fieldname": "total_hours", "fieldtype": "Data", "width": 120},
+        {"label": "OT Hours", "fieldname": "ot_hours", "fieldtype": "Data", "width": 100},
+        # {"label": "Project ID(s)", "fieldname": "project_id", "fieldtype": "Data", "width": 180},
     ]
+
 
 def format_hours_as_time(hours):
     """Convert float hours into HH:MM format"""
@@ -28,6 +33,7 @@ def format_hours_as_time(hours):
     total_minutes = int(hours * 60)
     hh, mm = divmod(total_minutes, 60)
     return f"{hh:02d}:{mm:02d}"
+
 
 def get_data(filters):
     from_date = getdate(filters.get("from_date"))
@@ -69,6 +75,7 @@ def get_data(filters):
         while current_date <= to_date:
             date_str = str(current_date)
             time_in, time_out = None, None
+            project_in, project_out = None, None
             project_hours = defaultdict(float)
 
             if (emp_code, date_str) in checkin_map:
@@ -83,9 +90,11 @@ def get_data(filters):
                         current_project = rec.custom_project
                         if not time_in:  # first IN of the day
                             time_in = in_time.time()
+                            project_in = current_project
                     elif rec.log_type == "OUT" and in_time:
                         out_time = get_datetime(rec.time)
                         time_out = out_time.time()  # last OUT of the day
+                        project_out = rec.custom_project
                         hours = time_diff_in_hours(out_time, in_time)
                         if current_project:
                             project_hours[current_project] += hours
@@ -97,13 +106,21 @@ def get_data(filters):
             total_hours = round(sum(project_hours_ordered.values()), 2) if project_hours_ordered else None
             formatted_total_hours = format_hours_as_time(total_hours)
 
+            # Calculate OT hours
+            ot_hours = 0
+            if total_hours and total_hours > 9:
+                ot_hours = round(total_hours - 8.5, 2)
+
             data.append({
                 "date": current_date,
                 "employee": emp_code,
                 "employee_name": emp_name,
                 "time_in": time_in,
                 "time_out": time_out,
+                "project_in": project_in,
+                "project_out": project_out,
                 "total_hours": formatted_total_hours,
+                "ot_hours": ot_hours if ot_hours > 0 else 0,
                 "project_id": ", ".join(str(pid) for pid in project_hours_ordered.keys()) if project_hours_ordered else None
             })
 
