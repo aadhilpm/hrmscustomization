@@ -60,18 +60,28 @@ def get_data(filters):
         date_str = str(getdate(c.time))
         checkin_map.setdefault((c.employee, date_str), []).append(c)
 
-    # Get employee list
-    employee_list = []
+    # Get employee list with OT eligibility (custom field)
+    employee_ot_map = {}
     if employee:
         emp_doc = frappe.get_doc("Employee", employee)
-        employee_list.append((emp_doc.name, emp_doc.employee_name))
+        employee_list = [(emp_doc.name, emp_doc.employee_name)]
+        employee_ot_map[emp_doc.name] = emp_doc.get("custom_overtime_eligible", 0)
     else:
+        emp_names = [emp for emp, _ in employees_in_data]
+        if emp_names:
+            for emp in frappe.get_all(
+                "Employee",
+                fields=["name", "employee_name", "custom_overtime_eligible"],
+                filters={"name": ["in", emp_names]}
+            ):
+                employee_ot_map[emp.name] = emp.custom_overtime_eligible
         employee_list = sorted(list(employees_in_data))
 
     # Prepare data
     data = []
     for emp_code, emp_name in employee_list:
         current_date = from_date
+        ot_eligible = employee_ot_map.get(emp_code, 0)
         while current_date <= to_date:
             date_str = str(current_date)
             time_in, time_out = None, None
@@ -106,9 +116,9 @@ def get_data(filters):
             total_hours = round(sum(project_hours_ordered.values()), 2) if project_hours_ordered else None
             formatted_total_hours = format_hours_as_time(total_hours)
 
-            # Calculate OT hours
+            # Calculate OT hours only if employee is eligible
             ot_hours = 0
-            if total_hours and total_hours > 9:
+            if ot_eligible and total_hours and total_hours > 9:
                 ot_hours = round(total_hours - 8.5, 2)
 
             data.append({
