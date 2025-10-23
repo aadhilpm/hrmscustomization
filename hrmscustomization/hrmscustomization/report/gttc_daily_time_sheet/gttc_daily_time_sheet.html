@@ -61,7 +61,7 @@
                         frappe.datetime.str_to_user(filters.to_date)
                     }}</p>
                 </div>
-                <img style="width: 20%; align-items: center;" src="/assets/hrmscustomization/images/gttc.png" alt="Logo" />
+                <!-- <img style="width: 20%; align-items: center;" src="/assets/hrmscustomization/images/gttc.png" alt="Logo" /> -->
                 <div>
                     <p><strong>Print Date:</strong> {{ frappe.datetime.nowdate() }}</p>
 
@@ -72,7 +72,7 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th colspan="5" class="emp-header">
+                        <th colspan="7" class="emp-header">
                             EMP ID: {{ frappe.format(row.employee, {"fieldtype": "Data"}) }} |
                             EMP NAME: {{ frappe.format(row.employee_name, {"fieldtype": "Data"}) }}
                         </th>
@@ -82,7 +82,9 @@
                         <th>Time In</th>
                         <th>Time Out</th>
                         <th>Total Hours</th>
-                        <th>Project ID</th>
+                        <th>Project IN</th>
+                        <th>Project OUT</th>
+                        <th>OT Hours</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -97,7 +99,9 @@
         <td style="text-align: right;">
             {{ frappe.format(row.total_hours, {"fieldtype": "Float", "precision": 2}) || "" }}
         </td>
-        <td>{{ frappe.format(row.project_id) }}</td>
+        <td>{{ frappe.format(row.project_in) }}</td>
+        <td>{{ frappe.format(row.project_out) }}</td>
+        <td>{{ frappe.format(row.ot_hours) }}</td>
     </tr>
 
     {% if (index === data.length - 1) { %}
