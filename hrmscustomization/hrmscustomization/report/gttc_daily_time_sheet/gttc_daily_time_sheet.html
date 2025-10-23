@@ -94,14 +94,12 @@
     <!-- Row Data -->
     <tr>
         <td>{{ frappe.format(row.date, {"fieldtype": "Date"}) }}</td>
-        <td>{{ frappe.format(row.time_in, {"fieldtype": "Time"}) || "" }}</td>
-        <td>{{ frappe.format(row.time_out, {"fieldtype": "Time"}) || "" }}</td>
-        <td style="text-align: right;">
-            {{ frappe.format(row.total_hours, {"fieldtype": "Float", "precision": 2}) || "" }}
-        </td>
-        <td>{{ frappe.format(row.project_in) }}</td>
-        <td>{{ frappe.format(row.project_out) }}</td>
-        <td>{{ frappe.format(row.ot_hours) }}</td>
+        <td>{{ row.time_in || "" }}</td>
+        <td>{{ row.time_out || "" }}</td>
+        <td style="text-align: right;">{{ row.total_hours || "" }}</td>
+        <td>{{ row.project_in || "" }}</td>
+        <td>{{ row.project_out || "" }}</td>
+        <td>{{ row.ot_hours || "00:00" }}</td>
     </tr>
 
     {% if (index === data.length - 1) { %}

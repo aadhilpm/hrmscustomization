@@ -22,7 +22,6 @@ def get_columns():
         {"label": "Project OUT", "fieldname": "project_out", "fieldtype": "Data", "width": 150},
         {"label": "Total Hours", "fieldname": "total_hours", "fieldtype": "Data", "width": 120},
         {"label": "OT Hours", "fieldname": "ot_hours", "fieldtype": "Data", "width": 100},
-        # {"label": "Project ID(s)", "fieldname": "project_id", "fieldtype": "Data", "width": 180},
     ]
 
 
@@ -113,13 +112,19 @@ def get_data(filters):
 
             project_hours_ordered = OrderedDict(sorted(project_hours.items()))
 
-            total_hours = round(sum(project_hours_ordered.values()), 2) if project_hours_ordered else None
+            # Calculate total hours (deduct 0.5 hrs for all employees)
+            total_hours = sum(project_hours_ordered.values()) if project_hours_ordered else 0
+            if total_hours > 0.5:
+                total_hours -= 0.5  # Deduct 30 minutes
             formatted_total_hours = format_hours_as_time(total_hours)
 
-            # Calculate OT hours only if employee is eligible
+            # Calculate OT hours (no deduction)
             ot_hours = 0
             if ot_eligible and total_hours and total_hours > 9:
-                ot_hours = round(total_hours - 8.5, 2)
+                # OT based on actual total without deduction
+                actual_total_hours = sum(project_hours_ordered.values())
+                ot_hours = round(actual_total_hours - 8.5, 2)
+            formatted_ot_hours = format_hours_as_time(ot_hours) if ot_hours > 0 else "00:00"
 
             data.append({
                 "date": current_date,
@@ -130,7 +135,7 @@ def get_data(filters):
                 "project_in": project_in,
                 "project_out": project_out,
                 "total_hours": formatted_total_hours,
-                "ot_hours": ot_hours if ot_hours > 0 else 0,
+                "ot_hours": formatted_ot_hours,
                 "project_id": ", ".join(str(pid) for pid in project_hours_ordered.keys()) if project_hours_ordered else None
             })
 
