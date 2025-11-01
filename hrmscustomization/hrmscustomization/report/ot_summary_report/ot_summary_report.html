@@ -1,0 +1,94 @@
+<style>
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    .table th, .table td {
+        border: 1px solid #ccc;
+        padding: 4px;
+        text-align: center;
+    }
+    .table thead tr {
+        background-color: #dcecf4;
+        font-weight: bold;
+    }
+    .table tbody tr:nth-child(even) {
+        background-color: #f9f9f9;
+    }
+    h3 {
+        margin-bottom: 10px;
+    }
+    @media print {
+        .table thead tr th {
+            background-color: #dcecf4 !important;
+            -webkit-print-color-adjust: exact;
+        }
+    }
+</style>
+
+{% 
+    var summary = {}; // Store OT per employee
+%}
+
+{% function timeToMinutes(timeStr) {
+    if (!timeStr || timeStr === "00:00") return 0;
+    var parts = timeStr.split(":");
+    return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+} %}
+
+{% function minutesToHHMM(minutes) {
+    var h = Math.floor(minutes / 60);
+    var m = minutes % 60;
+    return ("0" + h).slice(-2) + ":" + ("0" + m).slice(-2);
+} %}
+
+<!-- Collect OT per employee -->
+{% data.forEach(function(row) { %}
+    {% if (row.employee) { %}
+        {% if (!summary[row.employee]) { %}
+            {% summary[row.employee] = {
+                name: row.employee_name,
+                total_ot: 0
+            }; %}
+        {% } %}
+        {% summary[row.employee].total_ot += timeToMinutes(row.ot_hours); %}
+    {% } %}
+{% }); %}
+
+<!-- Summary Table -->
+<div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <p><strong>OT SUMMARY REPORT</strong></p>
+                    <p>Date Range: {{
+                        frappe.datetime.str_to_user(filters.from_date)
+                    }} - {{
+                        frappe.datetime.str_to_user(filters.to_date)
+                    }}</p>
+                </div>
+                <div>
+                    <p><strong>Print Date:</strong> {{ frappe.datetime.nowdate() }}</p>
+                </div>
+            </div>
+<table class="table">
+    <thead>
+        <tr>
+            <th>EMP CODE</th>
+            <th>EMPLOYEE NAME</th>
+            <th>TOTAL OT HOURS</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% 
+            Object.keys(summary).forEach(function(emp) { 
+                var empData = summary[emp];
+                if (empData.total_ot > 0) { 
+        %}
+        <tr>
+            <td>{{ emp }}</td>
+            <td>{{ empData.name }}</td>
+            <td>{{ minutesToHHMM(empData.total_ot) }}</td>
+        </tr>
+        {% } }); %}
+    </tbody>
+</table>
