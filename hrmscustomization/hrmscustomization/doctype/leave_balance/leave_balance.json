@@ -1,0 +1,80 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-11-25 11:40:51.258913",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "section_break_r9ul",
+  "leave_type",
+  "opening_balance",
+  "new_allocated",
+  "leaves_taken",
+  "leave_expired",
+  "closing_balance"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_r9ul",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "leave_type",
+   "fieldtype": "Data",
+   "label": "Leave Type",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "opening_balance",
+   "fieldtype": "Float",
+   "label": "Opening Balance",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "new_allocated",
+   "fieldtype": "Float",
+   "label": "New Leave Allocated",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "leaves_taken",
+   "fieldtype": "Float",
+   "label": "Leaves Taken",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "leave_expired",
+   "fieldtype": "Float",
+   "label": "Leave Expired",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "closing_balance",
+   "fieldtype": "Float",
+   "label": "Closing Balance",
+   "in_list_view": 1,
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2025-11-25 11:40:51.258913",
+ "modified_by": "Administrator",
+ "module": "Hrmscustomization",
+ "name": "Leave Balance",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

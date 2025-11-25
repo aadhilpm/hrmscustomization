@@ -46,6 +46,7 @@ app_license = "agpl-3.0"
 doctype_js = {
     # "Leave Application" : "public/js/leave_application.js",
     "Salary Slip" : "public/js/salary_slip.js",
+    "Employee" : "public/js/employee.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
