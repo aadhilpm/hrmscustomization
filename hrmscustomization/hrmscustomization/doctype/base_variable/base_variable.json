@@ -1,0 +1,134 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2025-11-25 11:12:06.991914",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "base_and_variable_section",
+  "basic",
+  "hra",
+  "transport_allowance",
+  "food_allowance",
+  "telephone_allowance",
+  "special_allowance",
+  "other_allowance",
+  "total_salary",
+  "column_break_lxfe",
+  "variable",
+  "project_allowance",
+  "fuel_allowance",
+  "performance_allowance"
+ ],
+ "fields": [
+  {
+   "fieldname": "base_and_variable_section",
+   "fieldtype": "Section Break",
+   "label": "Base & Variable"
+  },
+  {
+   "fieldname": "basic",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Basic",
+   "read_only": 1
+  },
+  {
+   "fieldname": "hra",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "HRA",
+   "read_only": 1
+  },
+  {
+   "fieldname": "transport_allowance",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Transport Allowance",
+   "read_only": 1
+  },
+  {
+   "fieldname": "food_allowance",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Food Allowance",
+   "read_only": 1
+  },
+  {
+   "fieldname": "telephone_allowance",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Telephone Allowance",
+   "read_only": 1
+  },
+  {
+   "fieldname": "special_allowance",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Special Allowance",
+   "read_only": 1
+  },
+  {
+   "fieldname": "other_allowance",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Other Allowance",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_salary",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Total Salary",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_lxfe",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "variable",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Variable",
+   "read_only": 1
+  },
+  {
+   "fieldname": "project_allowance",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Project Allowance",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fuel_allowance",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Fuel Allowance",
+   "read_only": 1
+  },
+  {
+   "fieldname": "performance_allowance",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Performance Allowance",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2025-11-25 11:18:12.693859",
+ "modified_by": "Administrator",
+ "module": "Hrmscustomization",
+ "name": "Base Variable",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
