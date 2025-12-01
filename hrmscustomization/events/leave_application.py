@@ -24,7 +24,7 @@ def get_employee_annual_leave(employee):
     leave_balances = []
 
     for row in report_data:
-        if row.leave_type == "Annual Leave" and row.employee == employee:
+        if row.leave_type == "Leave Without Pay" and row.employee == employee:
             leave_balances.append({
                 "leave_type": row.leave_type or "",
                 "opening_balance": float(row.opening_balance or 0),
