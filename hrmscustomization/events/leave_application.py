@@ -10,10 +10,10 @@ def get_employee_annual_leave(employee):
     Fetch Leave Balance for Leave Application
     Based on CURRENT FISCAL YEAR
 
-    - Opening, Allocated, Expired → from "Annual Leave (Encashment)"
-    - Leaves Taken → from "Extended Annual leave (Unpaid)"
+    - Opening, Allocated, Expired → from "Leave for Encashment (Days)"
+    - Leaves Taken → from "Annual Leave (Un Paid)"
     - Closing → opening + allocated - taken ✅
-    - Display Name → Always "Extended Annual leave (Unpaid)"
+    - Display Name → Always "Annual Leave (Un Paid)"
     """
 
     if not employee:
@@ -47,10 +47,10 @@ def get_employee_annual_leave(employee):
         if row.employee != employee:
             continue
 
-        if row.leave_type == "Annual Leave (Encashment)":
+        if row.leave_type == "Leave for Encashment (Days)":
             encashment_row = row
 
-        if row.leave_type == "Extended Annual leave (Unpaid)":
+        if row.leave_type == "Annual Leave (Un Paid)":
             unpaid_row = row
 
     leave_balances = []
@@ -65,7 +65,7 @@ def get_employee_annual_leave(employee):
         closing = opening + allocated - taken
 
         leave_balances.append({
-            "leave_type": "Extended Annual leave (Unpaid)",
+            "leave_type": "Annual Leave (Un Paid)",
             "opening_balance": opening,
             "new_allocated": allocated,
             "leaves_taken": taken,
