@@ -309,7 +309,7 @@ def get_salary_slips(filters, company_currency):
 
 	salary_slips = query.run(as_dict=1)
 
-	salary_slips = [ss for ss in salary_slips if not frappe.db.get_value("Salary Slip", ss.name, "custom_dont_show")]
+	salary_slips = [ss for ss in salary_slips if not frappe.db.get_value("Salary Slip", ss.name, "custom_leave_pay")]
 
 	return salary_slips or []
 

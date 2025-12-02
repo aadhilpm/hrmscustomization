@@ -1,93 +1,143 @@
-<style>
-    body {
-        font-family: Arial, sans-serif;
-        margin: 20px;
-        color: #333;
-    }
-    h1, h3 {
-        text-align: center;
-        margin: 0;
-        font-weight: bold;
-    }
-    h3 {
-        margin-bottom: 15px;
-        font-weight: 500;
-    }
+<!DOCTYPE html>
+<html lang="en">
 
-    .salary-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.8em;
-    }
+<head>
+    <meta charset="UTF-8">
+    <title>Salary Register</title>
 
-    .salary-table th, .salary-table td {
-        border: 1px solid #ddd;
-        padding: 6px 4px;
-        text-align: right;
-    }
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            color: #333;
+        }
 
-    .salary-table th {
-        background: #f2f2f2;
-        text-align: center;
-        font-weight: bold;
-    }
+        /* ===== TABLE STYLING ===== */
+        .salary-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8em;
+        }
 
-    .salary-table td:nth-child(1),
-    .salary-table td:nth-child(2),
-    .salary-table td:nth-child(3) {
-        text-align: left;
-    }
+        .salary-table th,
+        .salary-table td {
+            border: 1px solid #ddd;
+            padding: 8px 4px;
+            text-align: right;
+        }
 
-    @media print {
-        body { margin: 0; }
-        .salary-table { font-size: 8pt; }
-        .salary-table th, .salary-table td { padding: 4px 2px; }
-    }
-</style>
-<img src="/public/images/header.png" alt="">
+        .salary-table th {
+            background-color: #f2f2f2;
+            color: #000;
+            text-align: center;
+            font-weight: bold;
+            vertical-align: middle;
+        }
 
-<h1>Salary Register</h1>
-<h3>{{ filters.month }} {{ filters.year }}</h3>
+        .salary-table td:nth-child(1),
+        .salary-table td:nth-child(2),
+        .salary-table td:nth-child(3) {
+            text-align: left;
+        }
 
-<table class="salary-table">
-    <thead>
-        <tr>
-            <th>Employee ID</th>
-            <th>Employee Name</th>
-            <th>Designation</th>
-            <th>Leave Days</th>
-            <th>Absent Days</th>
-            <th>Payment Days</th>
-            <th>Basic</th>
-            <th>Allowances</th>
-            <th>Leave Salary</th>
-            <th>Gross Pay</th>
-            <th>Loan Repayment</th>
-            <th>Total Deduction</th>
-            <th>Net Pay</th>
-        </tr>
-    </thead>
+        .total-row {
+            font-weight: bold;
+            background-color: #e6f3ff;
+        }
 
-    <tbody>
-        {% for row in data %}
-        <tr>
-            <td>{{ row.employee }}</td>
-            <td>{{ row.employee_name }}</td>
-            <td>{{ row.designation }}</td>
+        .total-row td:nth-child(1) {
+            text-align: center;
+        }
 
-            <td>{{ row.leave_days }}</td>
-            <td>{{ row.absent_days }}</td>
-            <td>{{ row.payment_days }}</td>
+        /* ===== PRINT STYLING ===== */
+        @media print {
+            body {
+                margin: 0;
+            }
 
-            <td>{{ row.basic }}</td>
-            <td>{{ row.allowances }}</td>
-            <td>{{ row.leave_salary }}</td>
+            .salary-table {
+                font-size: 8pt;
+            }
 
-            <td>{{ row.gross_pay }}</td>
-            <td>{{ row.loan_repayment }}</td>
-            <td>{{ row.total_deduction }}</td>
-            <td>{{ row.net_pay }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+            .salary-table th,
+            .salary-table td {
+                padding: 4px 2px;
+            }
+        }
+
+        /* Logo styling inside table header */
+        .header-logo {
+            height: 100%;
+            width: 100%;
+            vertical-align: middle;
+        }
+
+        .header-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        .header-subtitle {
+            font-size: 1em;
+            margin: 0;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ===== SALARY TABLE ===== -->
+    <table class="salary-table">
+        <thead>
+            <!-- Company Header Row -->
+            <tr>
+                <th colspan="13" style="border:none; text-align:center;">
+                    <img class="header-logo" src="/files/gttcheader.png" alt="Company Logo">
+                    <div class="header-title">Salary Register</div>
+                    <div class="header-subtitle">{{ filters.from_date }} {{ filters.to_date }}</div>
+                </th>
+            </tr>
+
+            <!-- Column Headers -->
+            <tr>
+                <th>Employee</th>
+                <th>Employee Name</th>
+                <th>Designation</th>
+                <th>Leave Days</th>
+                <th>Absent Days</th>
+                <th>Payment Days</th>
+                <th>Basic</th>
+                <th>Allowances</th>
+                <th>Leave Salary</th>
+                <th>Gross Pay</th>
+                <th>Loan Repayment</th>
+                <th>Total Deduction</th>
+                <th>Net Pay</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for row in data %}
+            <tr>
+                <td>{{ row.employee }}</td>
+                <td>{{ row.employee_name }}</td>
+                <td>{{ row.designation }}</td>
+                <td>{{ row.leave_days }}</td>
+                <td>{{ row.absent_days }}</td>
+                <td>{{ row.payment_days }}</td>
+                <td>{{ row.basic }}</td>
+                <td>{{ row.allowances }}</td>
+                <td>{{ row.leave_salary }}</td>
+                <td>{{ row.gross_pay }}</td>
+                <td>{{ row.loan_repayment }}</td>
+                <td>{{ row.total_deduction }}</td>
+                <td>{{ row.net_pay }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</body>
+
+</html>
