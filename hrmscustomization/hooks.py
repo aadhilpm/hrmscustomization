@@ -141,10 +141,12 @@ fixtures = [
     {
         "dt": "Custom Field",
         "filters": [
-            ["module", "=", "Hrmscustomization"]
+            ["module", "=", "Hrmscustomization"],
+            ["name", "=", "Salary Slip-custom_dont_show"]
         ]
     }
 ]
+
 # Document Events
 # ---------------
 # Hook on document methods and events

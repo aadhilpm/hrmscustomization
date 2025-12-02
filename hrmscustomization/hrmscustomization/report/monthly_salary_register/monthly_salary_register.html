@@ -1,0 +1,93 @@
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        color: #333;
+    }
+    h1, h3 {
+        text-align: center;
+        margin: 0;
+        font-weight: bold;
+    }
+    h3 {
+        margin-bottom: 15px;
+        font-weight: 500;
+    }
+
+    .salary-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8em;
+    }
+
+    .salary-table th, .salary-table td {
+        border: 1px solid #ddd;
+        padding: 6px 4px;
+        text-align: right;
+    }
+
+    .salary-table th {
+        background: #f2f2f2;
+        text-align: center;
+        font-weight: bold;
+    }
+
+    .salary-table td:nth-child(1),
+    .salary-table td:nth-child(2),
+    .salary-table td:nth-child(3) {
+        text-align: left;
+    }
+
+    @media print {
+        body { margin: 0; }
+        .salary-table { font-size: 8pt; }
+        .salary-table th, .salary-table td { padding: 4px 2px; }
+    }
+</style>
+<img src="/public/images/header.png" alt="">
+
+<h1>Salary Register</h1>
+<h3>{{ filters.month }} {{ filters.year }}</h3>
+
+<table class="salary-table">
+    <thead>
+        <tr>
+            <th>Employee ID</th>
+            <th>Employee Name</th>
+            <th>Designation</th>
+            <th>Leave Days</th>
+            <th>Absent Days</th>
+            <th>Payment Days</th>
+            <th>Basic</th>
+            <th>Allowances</th>
+            <th>Leave Salary</th>
+            <th>Gross Pay</th>
+            <th>Loan Repayment</th>
+            <th>Total Deduction</th>
+            <th>Net Pay</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for row in data %}
+        <tr>
+            <td>{{ row.employee }}</td>
+            <td>{{ row.employee_name }}</td>
+            <td>{{ row.designation }}</td>
+
+            <td>{{ row.leave_days }}</td>
+            <td>{{ row.absent_days }}</td>
+            <td>{{ row.payment_days }}</td>
+
+            <td>{{ row.basic }}</td>
+            <td>{{ row.allowances }}</td>
+            <td>{{ row.leave_salary }}</td>
+
+            <td>{{ row.gross_pay }}</td>
+            <td>{{ row.loan_repayment }}</td>
+            <td>{{ row.total_deduction }}</td>
+            <td>{{ row.net_pay }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
