@@ -14,7 +14,9 @@
 
         /* ===== TABLE STYLING ===== */
         .salary-table {
-            width: 100%;
+            /* पुरानी width: 100%; */
+            width: 80%; /* चौड़ाई को 80% करें */
+            margin: 20px auto; /* टेबल को केंद्र में रखें और ऊपर/नीचे मार्जिन दें */
             border-collapse: collapse;
             font-size: 0.8em;
         }
@@ -126,11 +128,16 @@
                 <th>Payment Days</th>
                 <th>Leave Days</th>
                 <th>Absent Days</th>
+<<<<<<< HEAD
                 <th>Basic</th>
+=======
+                <th>Payment Days</th>
+                <th>Food Allowance</th>
+                <th>Leave Salary</th>
+>>>>>>> a93335c (report)
                 <th>Allowances</th>
                 <th>Leave Salary</th>
                 <th>Gross Pay</th>
-                <th>Loan Repayment</th>
                 <th>Total Deduction</th>
                 <th>Net Pay</th>
             </tr>
@@ -138,22 +145,31 @@
 
         <tbody>
             {% for row in data %}
-            <tr>
+            {% if row.employee_name %}
+            <tr {% if row.employee_name == "**TOTAL**" %} class="total-row" {% endif %}>
                 <td>{{ row.employee }}</td>
                 <td>{{ row.employee_name }}</td>
                 <td>{{ row.designation }}</td>
                 <td>{{ row.payment_days }}</td>
+<<<<<<< HEAD
                 <td>{{ row.leave_without_pay }}</td>
                 <td>{{ row.absent_days }}</td>
                 <td>{{ row.basic }}</td>
                 <td>{{ row.total_allowance }}</td>
                 <td>{{ row.leave_sal }}</td>
+=======
+                <td>{{ row.food_allowance }}</td>
+                <td>{{ row.leave_salary }}</td>
+                <td>{{ row.allowances }}</td>
+                <td>{{ row.leave_salary }}</td>
+>>>>>>> a93335c (report)
                 <td>{{ row.gross_pay }}</td>
-                <td>{{ row.loan_repayment }}</td>
                 <td>{{ row.total_deduction }}</td>
                 <td>{{ row.net_pay }}</td>
             </tr>
+            {% endif %}
             {% endfor %}
+
         </tbody>
 
         <!-- Footer Row -->
