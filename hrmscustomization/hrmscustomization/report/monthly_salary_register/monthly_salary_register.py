@@ -43,71 +43,63 @@ def execute(filters=None):
             "company": ss.company,
             "start_date": ss.start_date,
             "end_date": ss.end_date,
-            "leave_without_pay": ss.leave_without_pay,
-            "absent_days": ss.absent_days,
-            "payment_days": ss.payment_days,
+            "leave_without_pay": flt(ss.leave_without_pay, 2),
+            "absent_days": flt(ss.absent_days, 2),
+            "payment_days": flt(ss.payment_days, 2),
             "currency": currency or company_currency,
-            "total_loan_repayment": ss.total_loan_repayment,
+            "total_loan_repayment": flt(ss.total_loan_repayment, 2),
         }
 
         earnings = ss_earning_map.get(ss.name, {})
-        row['basic'] = earnings.get('Basic', 0)
-        row['food_allowance'] = earnings.get('Food Allowance', 0)
-        row['leave_salary'] = earnings.get('Leave Sal', 0)
+        row['basic'] = flt(earnings.get('Basic', 0), 2)
+        row['food_allowance'] = flt(earnings.get('Food Allowance', 0), 2)
+        row['leave_salary'] = flt(earnings.get('Leave Sal', 0), 2)
 
-        row['allowances'] = sum(
+        row['allowances'] = flt(sum(
             amt for comp, amt in earnings.items() if comp not in ['Basic']
-        )
+        ), 2)
 
         update_column_width(ss, columns)
 
         for e in earning_types:
-            row.update({frappe.scrub(e): earnings.get(e, 0)})
+            row.update({frappe.scrub(e): flt(earnings.get(e, 0), 2)})
 
         for d in ded_types:
-            row.update({frappe.scrub(d): ss_ded_map.get(ss.name, {}).get(d, 0)})
+            row.update({frappe.scrub(d): flt(ss_ded_map.get(ss.name, {}).get(d, 0), 2)})
 
         if currency == company_currency:
             row.update(
                 {
-                    "gross_pay": flt(ss.gross_pay) * flt(ss.exchange_rate),
-                    "total_deduction": (flt(ss.total_deduction) + flt(ss.total_loan_repayment)) * flt(ss.exchange_rate),
-                    "net_pay": flt(ss.net_pay) * flt(ss.exchange_rate),
+                    "gross_pay": flt(flt(ss.gross_pay) * flt(ss.exchange_rate), 2),
+                    "total_deduction": flt((flt(ss.total_deduction) + flt(ss.total_loan_repayment)) * flt(ss.exchange_rate), 2),
+                    "net_pay": flt(flt(ss.net_pay) * flt(ss.exchange_rate), 2),
                 }
             )
         else:
             row.update(
                 {
-                    "gross_pay": ss.gross_pay,
-                    "total_deduction": flt(ss.total_deduction) + flt(ss.total_loan_repayment),
-                    "net_pay": ss.net_pay,
+                    "gross_pay": flt(ss.gross_pay, 2),
+                    "total_deduction": flt(flt(ss.total_deduction) + flt(ss.total_loan_repayment), 2),
+                    "net_pay": flt(ss.net_pay, 2),
                 }
             )
 
+
         data.append(row)
-    
-    total_allowances = round(sum(flt(row.get('allowances', 0)) for row in data), 2)
-    total_gross_pay = round(sum(flt(row.get('gross_pay', 0)) for row in data), 2)
-    total_deduction = round(sum(flt(row.get('total_deduction', 0)) for row in data), 2)
-    total_net_pay = round(sum(flt(row.get('net_pay', 0)) for row in data), 2)
-    total_absent_days = round(sum(flt(row.get('absent_days', 0)) for row in data), 2)
-    total_payment_days = round(sum(flt(row.get('payment_days', 0)) for row in data), 2)
-    total_food_allowance = round(sum(flt(row.get('food_allowance', 0)) for row in data), 2)
-    total_leave_salary = round(sum(flt(row.get('leave_salary', 0)) for row in data), 2)
-
-
+    # TOTAL row
     data.append({
         'employee_name': '<strong>TOTAL</strong>',
-        'absent_days': total_absent_days,
-        'payment_days': total_payment_days,
-        'food_allowance': total_food_allowance,
-        'leave_salary': total_leave_salary,
-        'allowances': total_allowances,
-        'gross_pay': total_gross_pay,
-        'total_deduction': total_deduction,
-        'net_pay': total_net_pay,
+        'absent_days': round(sum(flt(row.get('absent_days', 0)) for row in data), 2),
+        'payment_days': round(sum(flt(row.get('payment_days', 0)) for row in data), 2),
+        'food_allowance': round(sum(flt(row.get('food_allowance', 0)) for row in data), 2),
+        'leave_salary': round(sum(flt(row.get('leave_salary', 0)) for row in data), 2),
+        'allowances': round(sum(flt(row.get('allowances', 0)) for row in data), 2),
+        'gross_pay': round(sum(flt(row.get('gross_pay', 0)) for row in data), 2),
+        'total_deduction': round(sum(flt(row.get('total_deduction', 0)) for row in data), 2),
+        'net_pay': round(sum(flt(row.get('net_pay', 0)) for row in data), 2),
         'cell_style': 'font-weight: bold; background-color: #f0f0f0;'
     })
+    
 
     return columns, data
 
