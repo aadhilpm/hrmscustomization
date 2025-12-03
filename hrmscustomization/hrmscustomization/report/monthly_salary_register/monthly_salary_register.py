@@ -40,7 +40,7 @@ def execute(filters=None):
 			"salary_slip_id": ss.name,
 			"employee": ss.employee,
 			"employee_name": ss.employee_name,
-			"data_of_joining": doj_map.get(ss.employee),
+			"date_of_joining": doj_map.get(ss.employee),
 			"branch": ss.branch,
 			"department": ss.department,
 			"designation": ss.designation,
@@ -131,7 +131,7 @@ def get_columns(earning_types, ded_types):
 		},
 		{
 			"label": _("Date of Joining"),
-			"fieldname": "data_of_joining",
+			"fieldname": "date_of_joining",
 			"fieldtype": "Date",
 			"width": 80,
 		},

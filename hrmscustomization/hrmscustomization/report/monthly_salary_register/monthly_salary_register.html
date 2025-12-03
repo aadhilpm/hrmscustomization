@@ -49,23 +49,7 @@
             text-align: center;
         }
 
-        /* ===== PRINT STYLING ===== */
-        @media print {
-            body {
-                margin: 0;
-            }
-
-            .salary-table {
-                font-size: 8pt;
-            }
-
-            .salary-table th,
-            .salary-table td {
-                padding: 4px 2px;
-            }
-        }
-
-        /* Logo styling inside table header */
+        /* ===== HEADER & FOOTER ===== */
         .header-logo {
             height: 100%;
             width: 100%;
@@ -82,6 +66,41 @@
             font-size: 1em;
             margin: 0;
         }
+
+        .footer-logo {
+            width: 100%;
+            height: auto;
+        }
+
+        /* ===== PRINT STYLING ===== */
+        @media print {
+            body {
+                margin: 0;
+            }
+
+            .salary-table {
+                font-size: 8pt;
+            }
+
+            .salary-table th,
+            .salary-table td {
+                padding: 4px 2px;
+            }
+
+            /* Header on every page */
+            thead {display: table-header-group;}
+
+            /* Footer on every page */
+            tfoot {display: table-footer-group;}
+
+            .page-footer {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                text-align: center;
+            }
+        }
     </style>
 </head>
 
@@ -95,7 +114,7 @@
                 <th colspan="13" style="border:none; text-align:center;">
                     <img class="header-logo" src="/files/gttcheader.png" alt="Company Logo">
                     <div class="header-title">Salary Register</div>
-                    <div class="header-subtitle">{{ filters.from_date }} {{ filters.to_date }}</div>
+                    <div class="header-subtitle">From Date: {{ filters.from_date }} To Date: {{ filters.to_date }}</div>
                 </th>
             </tr>
 
@@ -104,9 +123,9 @@
                 <th>Employee</th>
                 <th>Employee Name</th>
                 <th>Designation</th>
+                <th>Payment Days</th>
                 <th>Leave Days</th>
                 <th>Absent Days</th>
-                <th>Payment Days</th>
                 <th>Basic</th>
                 <th>Allowances</th>
                 <th>Leave Salary</th>
@@ -123,12 +142,12 @@
                 <td>{{ row.employee }}</td>
                 <td>{{ row.employee_name }}</td>
                 <td>{{ row.designation }}</td>
-                <td>{{ row.leave_days }}</td>
-                <td>{{ row.absent_days }}</td>
                 <td>{{ row.payment_days }}</td>
+                <td>{{ row.leave_without_pay }}</td>
+                <td>{{ row.absent_days }}</td>
                 <td>{{ row.basic }}</td>
-                <td>{{ row.allowances }}</td>
-                <td>{{ row.leave_salary }}</td>
+                <td>{{ row.total_allowance }}</td>
+                <td>{{ row.leave_sal }}</td>
                 <td>{{ row.gross_pay }}</td>
                 <td>{{ row.loan_repayment }}</td>
                 <td>{{ row.total_deduction }}</td>
@@ -136,8 +155,16 @@
             </tr>
             {% endfor %}
         </tbody>
+
+        <!-- Footer Row -->
+        <tfoot>
+            <tr>
+                <td colspan="13" style="border:none; text-align:center;">
+                    <img class="footer-logo" src="/files/gttcfooter.png" alt="Company Footer Logo">
+                </td>
+            </tr>
+        </tfoot>
     </table>
 
 </body>
-
 </html>
