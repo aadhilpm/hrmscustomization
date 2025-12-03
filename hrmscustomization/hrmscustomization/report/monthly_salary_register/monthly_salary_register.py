@@ -86,14 +86,15 @@ def execute(filters=None):
 
         data.append(row)
     
-    total_allowances = sum(flt(row.get('allowances', 0)) for row in data)
-    total_gross_pay = sum(flt(row.get('gross_pay', 0)) for row in data)
-    total_deduction = sum(flt(row.get('total_deduction', 0)) for row in data)
-    total_net_pay = sum(flt(row.get('net_pay', 0)) for row in data)
-    total_absent_days = sum(flt(row.get('absent_days', 0)) for row in data)
-    total_payment_days = sum(flt(row.get('payment_days', 0)) for row in data)
-    total_food_allowance = sum(flt(row.get('food_allowance', 0)) for row in data)
-    total_leave_salary = sum(flt(row.get('leave_salary', 0)) for row in data)
+    total_allowances = round(sum(flt(row.get('allowances', 0)) for row in data), 2)
+    total_gross_pay = round(sum(flt(row.get('gross_pay', 0)) for row in data), 2)
+    total_deduction = round(sum(flt(row.get('total_deduction', 0)) for row in data), 2)
+    total_net_pay = round(sum(flt(row.get('net_pay', 0)) for row in data), 2)
+    total_absent_days = round(sum(flt(row.get('absent_days', 0)) for row in data), 2)
+    total_payment_days = round(sum(flt(row.get('payment_days', 0)) for row in data), 2)
+    total_food_allowance = round(sum(flt(row.get('food_allowance', 0)) for row in data), 2)
+    total_leave_salary = round(sum(flt(row.get('leave_salary', 0)) for row in data), 2)
+
 
     data.append({
         'employee_name': '<strong>TOTAL</strong>',
