@@ -14,7 +14,8 @@
   "normal_ot_hours",
   "holiday_ot_hours",
   "special_ot_hours",
-  "attendance"
+  "attendance",
+  "project"
  ],
  "fields": [
   {
@@ -92,6 +93,13 @@
    "label": "Attendance",
    "options": "Attendance",
    "read_only": 1
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Data",
+   "label": "Project",
+   "read_only": 1,
+   "in_list_view": 1
   }
  ],
  "index_web_pages_for_search": 1,

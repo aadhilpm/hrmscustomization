@@ -145,6 +145,14 @@ class OvertimeApprovalRequest(Document):
             
             # Only add records with actual overtime
             if normal_ot_hours > 0 or holiday_ot_hours > 0 or special_ot_hours > 0:
+                # Fetch projects from Employee Checkin records linked to this attendance
+                projects = frappe.db.sql("""
+                    SELECT DISTINCT custom_project
+                    FROM `tabEmployee Checkin`
+                    WHERE attendance = %s AND custom_project IS NOT NULL AND custom_project != ''
+                """, record.attendance, as_dict=True)
+                project_list = ", ".join([p.custom_project for p in projects if p.custom_project])
+
                 self.append("overtime_details", {
                     "employee": record.employee,
                     "employee_name": record.employee_name,
@@ -154,7 +162,8 @@ class OvertimeApprovalRequest(Document):
                     "normal_ot_hours": normal_ot_hours,
                     "holiday_ot_hours": holiday_ot_hours,
                     "special_ot_hours": special_ot_hours,
-                    "attendance": record.attendance
+                    "attendance": record.attendance,
+                    "project": project_list
                 })
         
         if not self.overtime_details:
