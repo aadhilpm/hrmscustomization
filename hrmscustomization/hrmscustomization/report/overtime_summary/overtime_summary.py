@@ -104,11 +104,11 @@ def get_data(filters):
             summary[row.employee] = {
                 "employee": row.employee,
                 "employee_name": row.employee_name,
-                "working_hours": 0,
-                "normal_ot_hours": 0,
-                "holiday_ot_hours": 0,
-                "special_ot_hours": 0,
-                "total_ot_salary": 0,
+                "working_hours": 0.0,
+                "normal_ot_hours": 0.0,
+                "holiday_ot_hours": 0.0,
+                "special_ot_hours": 0.0,
+                "total_ot_salary": 0.0,
             }
 
         base_salary = flt(salary_map.get(row.employee))
@@ -117,16 +117,27 @@ def get_data(filters):
         normal_ot = flt(row.custom_normal_ot)
         holiday_ot = flt(row.custom_holiday_ot)
         special_ot = flt(row.custom_special_ot)
+        working_hours = flt(row.working_hours)
 
-        summary[row.employee]["working_hours"] += flt(row.working_hours)
-        summary[row.employee]["normal_ot_hours"] += normal_ot
-        summary[row.employee]["holiday_ot_hours"] += holiday_ot
-        summary[row.employee]["special_ot_hours"] += special_ot
+        summary[row.employee]["working_hours"] = flt(
+            summary[row.employee]["working_hours"] + working_hours, 2
+        )
+        summary[row.employee]["normal_ot_hours"] = flt(
+            summary[row.employee]["normal_ot_hours"] + normal_ot, 2
+        )
+        summary[row.employee]["holiday_ot_hours"] = flt(
+            summary[row.employee]["holiday_ot_hours"] + holiday_ot, 2
+        )
+        summary[row.employee]["special_ot_hours"] = flt(
+            summary[row.employee]["special_ot_hours"] + special_ot, 2
+        )
 
-        summary[row.employee]["total_ot_salary"] += (
-            hourly_salary * 1.25 * normal_ot +
-            hourly_salary * 1.5  * holiday_ot +
-            hourly_salary * 1.5  * special_ot
+        summary[row.employee]["total_ot_salary"] = flt(
+            summary[row.employee]["total_ot_salary"] +
+            (hourly_salary * 1.25 * normal_ot +
+             hourly_salary * 1.5  * holiday_ot +
+             hourly_salary * 1.5  * special_ot),
+            2
         )
 
     return list(summary.values())

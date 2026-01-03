@@ -8,7 +8,6 @@ def execute(filters=None):
 
 def get_columns():
     return [
-        # {"label": "No.", "fieldname": "no", "fieldtype": "Int", "width": 50},
         {"label": "Employee", "fieldname": "employee", "fieldtype": "Link", "options": "Employee", "width": 120},
         {"label": "Employee Name", "fieldname": "employee_name", "width": 160},
         {"label": "Date", "fieldname": "date", "fieldtype": "Date", "width": 100},
@@ -34,7 +33,6 @@ def get_data(filters):
         employee_condition = " AND a.employee = %(employee)s "
         params["employee"] = filters["employee"]
 
-    # 🔹 Attendance OT
     attendance = frappe.db.sql(f"""
         SELECT
             a.employee,
@@ -56,11 +54,8 @@ def get_data(filters):
         ORDER BY a.employee, a.attendance_date
     """, params, as_dict=1)
 
-    # 🔹 Latest Salary Map
     salary_map = get_salary_map()
-
     data = []
-    idx = 1
 
     for r in attendance:
         base = flt(salary_map.get(r.employee))
@@ -73,7 +68,6 @@ def get_data(filters):
         )
 
         data.append({
-            "no": idx,
             "employee": r.employee,
             "employee_name": r.employee_name,
             "date": r.attendance_date,
@@ -81,9 +75,8 @@ def get_data(filters):
             "normal_ot_hours": flt(r.custom_normal_ot),
             "holiday_ot_hours": flt(r.custom_holiday_ot),
             "special_ot_hours": flt(r.custom_special_ot),
-            "total_ot_salary": flt(total),
+            "total_ot_salary": flt(total, 2),  # ✅ FIXED (2 decimal)
         })
-        idx += 1
 
     return data
 
