@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Pay Slip</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
+            color: #000;
+        }
+
+        .container {
+            width: 800px;
+            margin: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #000;
+            padding: 8px 10px;
+            vertical-align: top;
+        }
+
+        .no-border {
+            border: none !important;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            background: #fff;
+            border: none;
+            padding-top: 15px;
+            color: #000;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid #000;
+        }
+
+        .summary-box {
+            border: 2px solid #000;
+            width: 50%;
+        }
+
+        .summary-box td {
+            border: none;
+            padding: 6px 10px;
+        }
+
+        .signatures td {
+            border: none;
+            text-align: center;
+            padding-top: 40px;
+        }
+
+        .sign-line {
+            border-top: 1px solid #575555;
+            width: 80%;
+            margin: auto;
+            padding-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+<table>
+
+    <!-- HEADER IMAGE -->
+    <thead>
+        <tr>
+            <td colspan="4" class="no-border">
+                <img src="/assets/hrmscustomization/images/header.png" alt="" style="width:100%;">
+            </td>
+        </tr>
+    </thead>
+
+    <tbody>
+          <tr>
+            <td
+              colspan="4"
+              style="
+                border: none;
+                font-size: 28px;
+                font-weight: 700;
+                text-align: center;
+              "
+            >
+              Overtime Summary Report
+            </td>
+          </tr>
+        <tr>
+            <td
+              colspan="4"
+              style="
+                border: none;
+                font-size: 18px;
+                font-weight: 700;
+                text-align: center;
+              "
+            >
+            <strong>Period:</strong> {{ filters.from_date }} to {{ filters.to_date }}
+            </td>
+          </tr>
+
+        <!-- EMPLOYEE INFORMATION -->
+        <tr>
+            <th colspan="4" class="section-title" style="color: #000;"> <strong>Employee Information</strong></th>
+        </tr>
+        <tr>
+            <td><strong>Employee:</strong> employee</td>
+            <td><strong>First Name:</strong> ABDUL</td>
+            <td colspan="2"><strong>Family Name:</strong> MALIK</td>
+        </tr>
+        <tr>
+            <td colspan="2"><strong>Company:</strong> Gulf Tarmeem Trading & Contracting Co W.L.L.</td>
+            <td><strong>Designation:</strong> MASON</td>
+            <td><strong>Salary Month:</strong> December - 2025</td>
+        </tr>
+
+        <!-- EARNINGS -->
+        <tr>
+            <th colspan="4" class="section-title" style="color: #000;"><strong>Earnings</strong></th>
+        </tr>
+        <tr>
+            <th colspan="3">Salary Component</th>
+            <th>Amount (QAR)</th>
+        </tr>
+        <tr>
+            <td colspan="3">Basic</td>
+            <td>1,000.00</td>
+        </tr>
+        <tr>
+            <td colspan="3">Food Allowance</td>
+            <td>300.00</td>
+        </tr>
+        <tr>
+            <td colspan="3">Transport Allowance</td>
+            <td>200.00</td>
+        </tr>
+
+        <!-- SUMMARY -->
+        <tr>
+            <td colspan="4" class="no-border">
+                <table class="summary-box">
+                    <tr>
+                        <td><strong>Gross Pay:</strong></td>
+                        <td>QAR 1,500.00</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Total Deductions:</strong></td>
+                        <td>QAR 0.00</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Net Pay:</strong></td>
+                        <td><strong>QAR 1,500.00</strong></td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+
+        <!-- SIGNATURES -->
+        <tr class="signatures">
+            <td><div class="sign-line">Employee Signature</div></td>
+            <td><div class="sign-line">HR Manager</div></td>
+            <td><div class="sign-line">Accounts Manager</div></td>
+            <td><div class="sign-line">General Manager</div></td>
+        </tr>
+
+    </tbody>
+
+    <!-- FOOTER IMAGE -->
+    <tfoot>
+        <tr>
+            <td colspan="4" class="no-border">
+                <img src="/assets/hrmscustomization/images/footer.png" alt="" style="width:100%;">
+            </td>
+        </tr>
+    </tfoot>
+
+</table>
+
+</div>
+
+</body>
+</html>

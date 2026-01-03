@@ -1,7 +1,7 @@
 // Copyright (c) 2026, Aadhil and contributors
 // For license information, please see license.txt
 
-frappe.query_reports["Overtime Arrears Detail"] = {
+frappe.query_reports["Overtime Summary"] = {
     filters: [
         {
             fieldname: "from_date",
