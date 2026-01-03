@@ -68,7 +68,7 @@
     <!-- ===== HEADER (repeats every page) ===== -->
     <thead>
         <tr>
-            <th colspan="8">
+            <th colspan="8" style="border: none;">
                 <div class="header">
                     <img src="/assets/hrmscustomization/images/header.png">
                     <div class="title">Overtime Summary</div>
@@ -93,7 +93,7 @@
     <!-- ===== FOOTER (repeats every page) ===== -->
     <tfoot>
         <tr>
-            <td colspan="8">
+            <td colspan="8" style="border: none;">
                 <div class="footer">
                     <img src="/assets/hrmscustomization/images/footer.png">
                 </div>
@@ -102,20 +102,43 @@
     </tfoot>
 
     <!-- ===== TABLE BODY ===== -->
-    <tbody>
-        {% for row in data %}
+<tbody>
+    <!-- ===== NORMAL ROWS ===== -->
+    {% for row in data %}
+        {% if not row.is_total_row %}
         <tr>
             <td>{{ row.employee }}</td>
             <td>{{ row.employee_name }}</td>
-            <!-- <td>{{ row.date }}</td> -->
-            <td>{{ row.working_hours }}</td>
-            <td>{{ row.normal_ot_hours }}</td>
-            <td>{{ row.holiday_ot_hours }}</td>
-            <td>{{ row.special_ot_hours }}</td>
-            <td style="text-align:right">{{ row.total_ot_salary }}</td>
+            <td>{{ row.working_hours}}</td>
+            <td>{{ row.normal_ot_hours}}</td>
+            <td>{{ row.holiday_ot_hours}}</td>
+            <td>{{ row.special_ot_hours}}</td>
+            <td style="text-align:right">
+                {{ row.total_ot_salary}}
+            </td>
         </tr>
-        {% endfor %}
-    </tbody>
+        {% endif %}
+    {% endfor %}
+
+    <!-- ===== TOTAL ROW ===== -->
+    {% for row in data %}
+        {% if row.is_total_row %}
+        <tr style="font-weight:bold; background:#e6e6e6;">
+            <td colspan="2" style="text-align:left;">
+                TOTAL
+            </td>
+            <td>{{ row.working_hours}}</td>
+            <td>{{ row.normal_ot_hours}}</td>
+            <td>{{ row.holiday_ot_hours}}</td>
+            <td>{{ row.special_ot_hours}}</td>
+            <td style="text-align:right">
+                {{ row.total_ot_salary}}
+            </td>
+        </tr>
+        {% endif %}
+    {% endfor %}
+</tbody>
+
 </table>
 
 </body>

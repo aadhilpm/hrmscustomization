@@ -4,11 +4,12 @@
 import frappe
 from frappe.utils import flt
 
-
 def execute(filters=None):
     return get_columns(), get_data(filters)
 
-
+# -----------------------------
+# 1️⃣ Columns definition
+# -----------------------------
 def get_columns():
     return [
         {
@@ -55,7 +56,9 @@ def get_columns():
         }
     ]
 
-
+# -----------------------------
+# 2️⃣ Data calculation
+# -----------------------------
 def get_data(filters):
     if not filters.get("from_date") or not filters.get("to_date"):
         frappe.throw("From Date and To Date are required")
@@ -70,9 +73,7 @@ def get_data(filters):
         employee_condition = " AND a.employee = %(employee)s "
         params["employee"] = filters["employee"]
 
-    # -------------------------------------------------
-    # 1️⃣ Attendance records having any OT
-    # -------------------------------------------------
+    # 2️⃣ Attendance records with OT
     attendance = frappe.db.sql(f"""
         SELECT
             a.employee,
@@ -92,13 +93,11 @@ def get_data(filters):
             )
     """, params, as_dict=1)
 
-    # -------------------------------------------------
-    # 2️⃣ Latest Base Salary per employee
-    # -------------------------------------------------
+    # 3️⃣ Get latest base salary per employee
     salary_map = get_salary_map()
 
+    # 4️⃣ Aggregate data per employee
     summary = {}
-
     for row in attendance:
         if row.employee not in summary:
             summary[row.employee] = {
@@ -119,30 +118,60 @@ def get_data(filters):
         special_ot = flt(row.custom_special_ot)
         working_hours = flt(row.working_hours)
 
-        summary[row.employee]["working_hours"] = flt(
-            summary[row.employee]["working_hours"] + working_hours, 2
-        )
-        summary[row.employee]["normal_ot_hours"] = flt(
-            summary[row.employee]["normal_ot_hours"] + normal_ot, 2
-        )
-        summary[row.employee]["holiday_ot_hours"] = flt(
-            summary[row.employee]["holiday_ot_hours"] + holiday_ot, 2
-        )
-        summary[row.employee]["special_ot_hours"] = flt(
-            summary[row.employee]["special_ot_hours"] + special_ot, 2
+        summary[row.employee]["working_hours"] += working_hours
+        summary[row.employee]["normal_ot_hours"] += normal_ot
+        summary[row.employee]["holiday_ot_hours"] += holiday_ot
+        summary[row.employee]["special_ot_hours"] += special_ot
+
+        summary[row.employee]["total_ot_salary"] += (
+            hourly_salary * 1.25 * normal_ot +
+            hourly_salary * 1.5  * holiday_ot +
+            hourly_salary * 1.5  * special_ot
         )
 
-        summary[row.employee]["total_ot_salary"] = flt(
-            summary[row.employee]["total_ot_salary"] +
-            (hourly_salary * 1.25 * normal_ot +
-             hourly_salary * 1.5  * holiday_ot +
-             hourly_salary * 1.5  * special_ot),
-            2
-        )
+    # 5️⃣ Convert to list
+    data = list(summary.values())
 
-    return list(summary.values())
+    # -----------------------------
+    # 6️⃣ TOTAL row
+    # -----------------------------
+    total_working_hours = 0
+    total_normal_ot = 0
+    total_holiday_ot = 0
+    total_special_ot = 0
+    grand_total_salary = 0
 
+    for row in data:
+        total_working_hours += flt(row["working_hours"])
+        total_normal_ot += flt(row["normal_ot_hours"])
+        total_holiday_ot += flt(row["holiday_ot_hours"])
+        total_special_ot += flt(row["special_ot_hours"])
+        grand_total_salary += flt(row["total_ot_salary"])
 
+    data.append({
+        "employee": "",
+        "employee_name": "TOTAL",
+        "working_hours": flt(total_working_hours, 2),
+        "normal_ot_hours": flt(total_normal_ot, 2),
+        "holiday_ot_hours": flt(total_holiday_ot, 2),
+        "special_ot_hours": flt(total_special_ot, 2),
+        "total_ot_salary": flt(grand_total_salary, 2),
+        "is_total_row": 1
+    })
+
+    # 7️⃣ Round all float values to 2 decimals
+    for row in data:
+        row["working_hours"] = flt(row["working_hours"], 2)
+        row["normal_ot_hours"] = flt(row["normal_ot_hours"], 2)
+        row["holiday_ot_hours"] = flt(row["holiday_ot_hours"], 2)
+        row["special_ot_hours"] = flt(row["special_ot_hours"], 2)
+        row["total_ot_salary"] = flt(row["total_ot_salary"], 2)
+
+    return data
+
+# -----------------------------
+# 3️⃣ Salary mapping helper
+# -----------------------------
 def get_salary_map():
     rows = frappe.db.sql("""
         SELECT employee, base

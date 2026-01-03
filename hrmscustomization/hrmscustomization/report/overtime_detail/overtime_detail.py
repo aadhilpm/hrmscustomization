@@ -57,6 +57,12 @@ def get_data(filters):
     salary_map = get_salary_map()
     data = []
 
+    total_working_hours = 0
+    total_normal_ot = 0
+    total_holiday_ot = 0
+    total_special_ot = 0
+    grand_total_salary = 0
+
     for r in attendance:
         base = flt(salary_map.get(r.employee))
         hourly = (base / 30) / 8 if base else 0
@@ -67,6 +73,12 @@ def get_data(filters):
             hourly * 1.5  * flt(r.custom_special_ot)
         )
 
+        total_working_hours += flt(r.working_hours)
+        total_normal_ot += flt(r.custom_normal_ot)
+        total_holiday_ot += flt(r.custom_holiday_ot)
+        total_special_ot += flt(r.custom_special_ot)
+        grand_total_salary += flt(total)
+
         data.append({
             "employee": r.employee,
             "employee_name": r.employee_name,
@@ -75,10 +87,24 @@ def get_data(filters):
             "normal_ot_hours": flt(r.custom_normal_ot),
             "holiday_ot_hours": flt(r.custom_holiday_ot),
             "special_ot_hours": flt(r.custom_special_ot),
-            "total_ot_salary": flt(total, 2),  # ✅ FIXED (2 decimal)
+            "total_ot_salary": flt(total, 2),
         })
 
+    # ✅ TOTAL ROW
+    data.append({
+        "employee": "",
+        "employee_name": "<b>TOTAL</b>",
+        "date": "",
+        "working_hours": flt(total_working_hours),
+        "normal_ot_hours": flt(total_normal_ot),
+        "holiday_ot_hours": flt(total_holiday_ot),
+        "special_ot_hours": flt(total_special_ot),
+        "total_ot_salary": flt(grand_total_salary, 2),
+        "is_total_row": 1
+    })
+
     return data
+
 
 
 def get_salary_map():
