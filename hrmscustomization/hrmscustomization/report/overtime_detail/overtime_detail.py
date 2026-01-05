@@ -65,13 +65,13 @@ def get_data(filters):
 
     for r in attendance:
         base = flt(salary_map.get(r.employee))
-        hourly = (base / 30) / 8 if base else 0
+        hourly = flt(base) / 30 / 8
 
         total = (
-            hourly * 1.25 * flt(r.custom_normal_ot) +
-            hourly * 1.5  * flt(r.custom_holiday_ot) +
-            hourly * 1.5  * flt(r.custom_special_ot)
+            flt(r.custom_normal_ot)  * hourly +
+            flt(r.custom_holiday_ot) * hourly
         )
+
 
         total_working_hours += flt(r.working_hours)
         total_normal_ot += flt(r.custom_normal_ot)
