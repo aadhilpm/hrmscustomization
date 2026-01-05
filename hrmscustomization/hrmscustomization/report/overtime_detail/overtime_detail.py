@@ -68,8 +68,7 @@ def get_data(filters):
         hourly = flt(base) / 30 / 8
 
         total = (
-            flt(r.custom_normal_ot)  * hourly +
-            flt(r.custom_holiday_ot) * hourly
+            flt(r.custom_normal_ot)  * hourly
         )
 
 
@@ -109,7 +108,7 @@ def get_data(filters):
 
 def get_salary_map():
     rows = frappe.db.sql("""
-        SELECT employee, base
+        SELECT employee, custom_total_salary
         FROM `tabSalary Structure Assignment`
         WHERE docstatus = 1
         ORDER BY employee, from_date DESC
@@ -118,6 +117,6 @@ def get_salary_map():
     salary_map = {}
     for r in rows:
         if r.employee not in salary_map:
-            salary_map[r.employee] = r.base
+            salary_map[r.employee] = r.custom_total_salary
 
     return salary_map
