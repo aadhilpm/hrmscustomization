@@ -73,7 +73,11 @@ def get_data(filters):
         employee_condition = " AND a.employee = %(employee)s "
         params["employee"] = filters["employee"]
 
-    # 2️⃣ Attendance records with OT
+    brach_condition = ""
+    if filters.get("branch"):
+        brach_condition = " AND e.branch = %(branch)s "
+        params["branch"] = filters["branch"]
+
     attendance = frappe.db.sql(f"""
         SELECT
             a.employee,
@@ -83,15 +87,18 @@ def get_data(filters):
             a.custom_holiday_ot,
             a.custom_special_ot
         FROM `tabAttendance` a
+        INNER JOIN `tabEmployee` e ON e.name = a.employee
         WHERE
             a.attendance_date BETWEEN %(from_date)s AND %(to_date)s
             {employee_condition}
+            {brach_condition.replace("a.branch", "e.branch")}
             AND (
                 IFNULL(a.custom_normal_ot,0) > 0 OR
                 IFNULL(a.custom_holiday_ot,0) > 0 OR
                 IFNULL(a.custom_special_ot,0) > 0
             )
     """, params, as_dict=1)
+
 
     # 3️⃣ Get latest base salary per employee
     salary_map = get_salary_map()

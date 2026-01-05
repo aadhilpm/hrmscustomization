@@ -20,6 +20,12 @@ frappe.query_reports["Overtime Summary"] = {
             label: __("Employee"),
             fieldtype: "Link",
             options: "Employee"
+        },
+        {
+            fieldname: "branch",
+            label: __("Branch"),
+            fieldtype: "Link",
+            options: "Branch"
         }
     ]
 };

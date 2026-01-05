@@ -33,7 +33,12 @@ def get_data(filters):
         employee_condition = " AND a.employee = %(employee)s "
         params["employee"] = filters["employee"]
 
-    attendance = frappe.db.sql(f"""
+    branch_condition = ""
+    if filters.get("branch"):
+        branch_condition = " AND e.branch = %(branch)s "
+        params["branch"] = filters["branch"]
+
+    attendance = frappe.db.sql("""
         SELECT
             a.employee,
             a.employee_name,
@@ -43,16 +48,21 @@ def get_data(filters):
             a.custom_holiday_ot,
             a.custom_special_ot
         FROM `tabAttendance` a
+        JOIN `tabEmployee` e ON e.name = a.employee
         WHERE
             a.attendance_date BETWEEN %(from_date)s AND %(to_date)s
             {employee_condition}
+            {branch_condition}
             AND (
                 IFNULL(a.custom_normal_ot,0) > 0 OR
                 IFNULL(a.custom_holiday_ot,0) > 0 OR
                 IFNULL(a.custom_special_ot,0) > 0
             )
         ORDER BY a.employee, a.attendance_date
-    """, params, as_dict=1)
+    """.format(
+        employee_condition=employee_condition,
+        branch_condition=branch_condition
+    ), params, as_dict=1)
 
     salary_map = get_salary_map()
     data = []
@@ -64,19 +74,16 @@ def get_data(filters):
     grand_total_salary = 0
 
     for r in attendance:
-        base = flt(salary_map.get(r.employee))
-        hourly = flt(base) / 30 / 8
+        base_salary = flt(salary_map.get(r.employee))
+        hourly_rate = base_salary / 30 / 8
 
-        total = (
-            flt(r.custom_normal_ot)  * hourly
-        )
-
+        total_salary = flt(r.custom_normal_ot) * hourly_rate
 
         total_working_hours += flt(r.working_hours)
         total_normal_ot += flt(r.custom_normal_ot)
         total_holiday_ot += flt(r.custom_holiday_ot)
         total_special_ot += flt(r.custom_special_ot)
-        grand_total_salary += flt(total)
+        grand_total_salary += flt(total_salary)
 
         data.append({
             "employee": r.employee,
@@ -86,7 +93,7 @@ def get_data(filters):
             "normal_ot_hours": flt(r.custom_normal_ot),
             "holiday_ot_hours": flt(r.custom_holiday_ot),
             "special_ot_hours": flt(r.custom_special_ot),
-            "total_ot_salary": flt(total, 2),
+            "total_ot_salary": flt(total_salary, 2),
         })
 
     # ✅ TOTAL ROW
@@ -103,7 +110,6 @@ def get_data(filters):
     })
 
     return data
-
 
 
 def get_salary_map():
