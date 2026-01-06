@@ -78,6 +78,8 @@ def get_data(filters):
         hourly_rate = base_salary / 30 / 8
 
         total_salary = flt(r.custom_normal_ot) * hourly_rate
+        total_salary += flt(r.custom_holiday_ot) * hourly_rate 
+        total_salary += flt(r.custom_special_ot) * hourly_rate
 
         total_working_hours += flt(r.working_hours)
         total_normal_ot += flt(r.custom_normal_ot)

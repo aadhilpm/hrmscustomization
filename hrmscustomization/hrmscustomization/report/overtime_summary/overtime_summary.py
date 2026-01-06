@@ -17,42 +17,36 @@ def get_columns():
             "fieldname": "employee",
             "fieldtype": "Link",
             "options": "Employee",
-            "width": 120
+            "width": 150
         },
         {
             "label": "Employee Name",
             "fieldname": "employee_name",
-            "width": 180
-        },
-        {
-            "label": "Total Working Hours",
-            "fieldname": "working_hours",
-            "fieldtype": "Float",
-            "width": 150
+            "width": 200
         },
         {
             "label": "Normal OT Hours",
             "fieldname": "normal_ot_hours",
             "fieldtype": "Float",
-            "width": 150
+            "width": 200
         },
         {
             "label": "Holiday OT Hours",
             "fieldname": "holiday_ot_hours",
             "fieldtype": "Float",
-            "width": 160
+            "width": 180
         },
         {
             "label": "Special OT Hours",
             "fieldname": "special_ot_hours",
             "fieldtype": "Float",
-            "width": 160
+            "width": 180
         },
         {
             "label": "Total OT Salary",
             "fieldname": "total_ot_salary",
             "fieldtype": "Currency",
-            "width": 170
+            "width": 190
         }
     ]
 
@@ -118,8 +112,7 @@ def get_data(filters):
             }
 
         base_salary = flt(salary_map.get(row.employee))
-        hourly_salary = (base_salary / 30) / 8
-        
+        hourly_salary = (base_salary / 30) / 8 if base_salary else 0
 
         normal_ot = flt(row.custom_normal_ot)
         holiday_ot = flt(row.custom_holiday_ot)
@@ -132,7 +125,9 @@ def get_data(filters):
         summary[row.employee]["special_ot_hours"] += special_ot
 
         summary[row.employee]["total_ot_salary"] += (
-            hourly_salary * 1.25 * normal_ot
+            hourly_salary * normal_ot +
+            hourly_salary * holiday_ot +
+            hourly_salary * special_ot
         )
 
     # 5️⃣ Convert to list
@@ -148,7 +143,6 @@ def get_data(filters):
     grand_total_salary = 0
 
     for row in data:
-        total_working_hours += flt(row["working_hours"])
         total_normal_ot += flt(row["normal_ot_hours"])
         total_holiday_ot += flt(row["holiday_ot_hours"])
         total_special_ot += flt(row["special_ot_hours"])
@@ -157,7 +151,6 @@ def get_data(filters):
     data.append({
         "employee": "",
         "employee_name": "TOTAL",
-        "working_hours": flt(total_working_hours, 2),
         "normal_ot_hours": flt(total_normal_ot, 2),
         "holiday_ot_hours": flt(total_holiday_ot, 2),
         "special_ot_hours": flt(total_special_ot, 2),
@@ -167,7 +160,6 @@ def get_data(filters):
 
     # 7️⃣ Round all float values to 2 decimals
     for row in data:
-        row["working_hours"] = flt(row["working_hours"], 2)
         row["normal_ot_hours"] = flt(row["normal_ot_hours"], 2)
         row["holiday_ot_hours"] = flt(row["holiday_ot_hours"], 2)
         row["special_ot_hours"] = flt(row["special_ot_hours"], 2)
