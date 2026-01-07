@@ -70,7 +70,12 @@
         <tr>
             <th colspan="8" style="border: none;">
                 <div class="header">
-                    <img src="/assets/hrmscustomization/images/header.png">
+                    {% if filters.branch == "SEG" %}
+                        <img src="/assets/hrmscustomization/images/header_2.png">
+                    {% else %}
+                        <img src="/assets/hrmscustomization/images/header.png">
+                    {% endif %}
+
                     <div class="title">Overtime Details</div>
                     <div class="filters">
                         Period: <strong>{{ filters.from_date }} to {{ filters.to_date }}</strong>
@@ -95,7 +100,11 @@
         <tr>
             <td colspan="8" style="border: none;">
                 <div class="footer">
-                    <img src="/assets/hrmscustomization/images/footer.png">
+                    {% if filters.branch == "SEG" %}
+                        <img src="/assets/hrmscustomization/images/footer_2.png">
+                    {% else %}
+                        <img src="/assets/hrmscustomization/images/footer.png">
+                    {% endif %}
                 </div>
             </td>
         </tr>

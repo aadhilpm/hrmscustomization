@@ -65,13 +65,18 @@
 <body>
 
 <table>
-    <!-- ===== HEADER (repeats every page) ===== -->
     <thead>
         <tr>
             <th colspan="8" style="border: none;">
                 <div class="header">
+                    {% if filters.branch == "SEG" %}
+                        <img src="/assets/hrmscustomization/images/header_2.png">
+                    {% else %}
                         <img src="/assets/hrmscustomization/images/header.png">
+                    {% endif %}
+                   
                     <div class="title">Overtime Summary</div>
+                    
                     <div class="filters">
                         Period: <strong>{{ filters.from_date }} to {{ filters.to_date }}</strong>
                     </div>
@@ -81,8 +86,6 @@
         <tr>
             <th>Employee</th>
             <th>Employee Name</th>
-            <!-- <th>Date</th> -->
-            <th>Working Hours</th>
             <th>Normal OT Hours</th>
             <th>Holiday OT Hours</th>
             <th>Special OT Hours</th>
@@ -94,21 +97,22 @@
     <tr>
         <td colspan="8" style="border: none;">
             <div class="footer">
-                        <img src="/assets/hrmscustomization/images/footer.png">
+                {% if filters.branch == "SEG" %}
+                    <img src="/assets/hrmscustomization/images/footer_2.png">
+                {% else %}
+                    <img src="/assets/hrmscustomization/images/footer.png">
+                {% endif %}
             </div>
         </td>
     </tr>
 </tfoot>
 
-    <!-- ===== TABLE BODY ===== -->
 <tbody>
-    <!-- ===== NORMAL ROWS ===== -->
     {% for row in data %}
         {% if not row.is_total_row %}
         <tr>
             <td>{{ row.employee }}</td>
             <td>{{ row.employee_name }}</td>
-            <td>{{ row.working_hours}}</td>
             <td>{{ row.normal_ot_hours}}</td>
             <td>{{ row.holiday_ot_hours}}</td>
             <td>{{ row.special_ot_hours}}</td>
@@ -119,14 +123,12 @@
         {% endif %}
     {% endfor %}
 
-    <!-- ===== TOTAL ROW ===== -->
     {% for row in data %}
         {% if row.is_total_row %}
         <tr style="font-weight:bold; background:#e6e6e6;">
             <td colspan="2" style="text-align:left;">
                 TOTAL
             </td>
-            <td>{{ row.working_hours}}</td>
             <td>{{ row.normal_ot_hours}}</td>
             <td>{{ row.holiday_ot_hours}}</td>
             <td>{{ row.special_ot_hours}}</td>

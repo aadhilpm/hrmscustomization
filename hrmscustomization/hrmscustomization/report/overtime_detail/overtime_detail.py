@@ -3,7 +3,12 @@ from frappe.utils import flt
 
 
 def execute(filters=None):
-    return get_columns(), get_data(filters)
+    columns = get_columns()
+    data = get_data(filters)
+
+    return columns, data, {
+        "branch": filters.get("branch") if filters else None
+    }
 
 
 def get_columns():
