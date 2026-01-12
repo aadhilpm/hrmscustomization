@@ -82,9 +82,11 @@ def get_data(filters):
         base_salary = flt(salary_map.get(r.employee))
         hourly_rate = base_salary / 30 / 8
 
-        total_salary = flt(r.custom_normal_ot) * hourly_rate
-        total_salary += flt(r.custom_holiday_ot) * hourly_rate 
-        total_salary += flt(r.custom_special_ot) * hourly_rate
+        # ✅ FIXED SALARY RULE
+        if flt(r.custom_holiday_ot) > 0 or flt(r.custom_special_ot) > 0:
+            total_salary = 100
+        else:
+            total_salary = flt(r.custom_normal_ot) * hourly_rate
 
         total_working_hours += flt(r.working_hours)
         total_normal_ot += flt(r.custom_normal_ot)

@@ -4,6 +4,7 @@
 import frappe
 from frappe.utils import flt
 
+
 def execute(filters=None):
     columns = get_columns()
     data = get_data(filters)
@@ -56,6 +57,7 @@ def get_columns():
         }
     ]
 
+
 # -----------------------------
 # 2️⃣ Data calculation
 # -----------------------------
@@ -99,12 +101,16 @@ def get_data(filters):
             )
     """, params, as_dict=1)
 
-
-    # 3️⃣ Get latest base salary per employee
+    # -----------------------------
+    # 3️⃣ Salary map
+    # -----------------------------
     salary_map = get_salary_map()
 
-    # 4️⃣ Aggregate data per employee
+    # -----------------------------
+    # 4️⃣ Aggregate per employee
+    # -----------------------------
     summary = {}
+
     for row in attendance:
         if row.employee not in summary:
             summary[row.employee] = {
@@ -115,6 +121,7 @@ def get_data(filters):
                 "holiday_ot_hours": 0.0,
                 "special_ot_hours": 0.0,
                 "total_ot_salary": 0.0,
+                "has_holiday_or_special": False
             }
 
         base_salary = flt(salary_map.get(row.employee))
@@ -130,19 +137,29 @@ def get_data(filters):
         summary[row.employee]["holiday_ot_hours"] += holiday_ot
         summary[row.employee]["special_ot_hours"] += special_ot
 
-        summary[row.employee]["total_ot_salary"] += (
-            hourly_salary * normal_ot +
-            hourly_salary * holiday_ot +
-            hourly_salary * special_ot
-        )
+        # ✅ FLAG ONLY (salary decide baad me hogi)
+        if holiday_ot > 0 or special_ot > 0:
+            summary[row.employee]["has_holiday_or_special"] = True
+        else:
+            summary[row.employee]["total_ot_salary"] += hourly_salary * normal_ot
 
-    # 5️⃣ Convert to list
+    # -----------------------------
+    # 5️⃣ FINAL salary rule apply
+    # -----------------------------
+    for emp in summary.values():
+        if emp["has_holiday_or_special"]:
+            emp["total_ot_salary"] = 100
+
+        emp.pop("has_holiday_or_special", None)
+
+    # -----------------------------
+    # 6️⃣ Convert to list
+    # -----------------------------
     data = list(summary.values())
 
     # -----------------------------
-    # 6️⃣ TOTAL row
+    # 7️⃣ TOTAL row
     # -----------------------------
-    total_working_hours = 0
     total_normal_ot = 0
     total_holiday_ot = 0
     total_special_ot = 0
@@ -164,7 +181,9 @@ def get_data(filters):
         "is_total_row": 1
     })
 
-    # 7️⃣ Round all float values to 2 decimals
+    # -----------------------------
+    # 8️⃣ Rounding
+    # -----------------------------
     for row in data:
         row["normal_ot_hours"] = flt(row["normal_ot_hours"], 2)
         row["holiday_ot_hours"] = flt(row["holiday_ot_hours"], 2)
@@ -173,8 +192,9 @@ def get_data(filters):
 
     return data
 
+
 # -----------------------------
-# 3️⃣ Salary mapping helper
+# 9️⃣ Salary mapping helper
 # -----------------------------
 def get_salary_map():
     rows = frappe.db.sql("""
