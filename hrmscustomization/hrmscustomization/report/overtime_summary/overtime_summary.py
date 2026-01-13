@@ -24,12 +24,12 @@ def get_columns():
             "fieldname": "employee",
             "fieldtype": "Link",
             "options": "Employee",
-            "width": 150
+            "width": 300
         },
         {
             "label": "Employee Name",
             "fieldname": "employee_name",
-            "width": 200
+            "width": 300
         },
         {
             "label": "Normal OT Hours",
@@ -38,14 +38,8 @@ def get_columns():
             "width": 200
         },
         {
-            "label": "Holiday OT Hours",
-            "fieldname": "holiday_ot_hours",
-            "fieldtype": "Float",
-            "width": 180
-        },
-        {
-            "label": "Special OT Hours",
-            "fieldname": "special_ot_hours",
+            "label": "Holiday OT Days",
+            "fieldname": "holiday_ot_hours",  # days me aa raha hai
             "fieldtype": "Float",
             "width": 180
         },
@@ -75,9 +69,9 @@ def get_data(filters):
         employee_condition = " AND a.employee = %(employee)s "
         params["employee"] = filters["employee"]
 
-    brach_condition = ""
+    branch_condition = ""
     if filters.get("branch"):
-        brach_condition = " AND e.branch = %(branch)s "
+        branch_condition = " AND e.branch = %(branch)s "
         params["branch"] = filters["branch"]
 
     attendance = frappe.db.sql(f"""
@@ -86,18 +80,16 @@ def get_data(filters):
             a.employee_name,
             a.working_hours,
             a.custom_normal_ot,
-            a.custom_holiday_ot,
-            a.custom_special_ot
+            a.custom_holiday_ot
         FROM `tabAttendance` a
         INNER JOIN `tabEmployee` e ON e.name = a.employee
         WHERE
             a.attendance_date BETWEEN %(from_date)s AND %(to_date)s
             {employee_condition}
-            {brach_condition.replace("a.branch", "e.branch")}
+            {branch_condition}
             AND (
                 IFNULL(a.custom_normal_ot,0) > 0 OR
-                IFNULL(a.custom_holiday_ot,0) > 0 OR
-                IFNULL(a.custom_special_ot,0) > 0
+                IFNULL(a.custom_holiday_ot,0) > 0
             )
     """, params, as_dict=1)
 
@@ -118,8 +110,7 @@ def get_data(filters):
                 "employee_name": row.employee_name,
                 "working_hours": 0.0,
                 "normal_ot_hours": 0.0,
-                "holiday_ot_hours": 0.0,
-                "special_ot_hours": 0.0,
+                "holiday_ot_hours": 0.0,  # DAYS
                 "total_ot_salary": 0.0,
             }
 
@@ -127,17 +118,18 @@ def get_data(filters):
         hourly_salary = (base_salary / 30) / 8 if base_salary else 0
 
         normal_ot = flt(row.custom_normal_ot)
-        holiday_ot = flt(row.custom_holiday_ot)
-        special_ot = flt(row.custom_special_ot)
+        holiday_ot_hours = flt(row.custom_holiday_ot)
         working_hours = flt(row.working_hours)
+
+        # Holiday OT hours → days
+        holiday_ot_days = holiday_ot_hours / 8 if holiday_ot_hours else 0
 
         summary[row.employee]["working_hours"] += working_hours
         summary[row.employee]["normal_ot_hours"] += normal_ot
-        summary[row.employee]["holiday_ot_hours"] += holiday_ot
-        summary[row.employee]["special_ot_hours"] += special_ot
+        summary[row.employee]["holiday_ot_hours"] += holiday_ot_days
 
-        # ✅ FIXED SALARY RULE (ONLY CHANGE)
-        if holiday_ot > 0 or special_ot > 0:
+        # ✅ FIXED SALARY RULE
+        if holiday_ot_hours > 0:
             summary[row.employee]["total_ot_salary"] += 100
         else:
             summary[row.employee]["total_ot_salary"] += hourly_salary * normal_ot
@@ -152,13 +144,11 @@ def get_data(filters):
     # -----------------------------
     total_normal_ot = 0
     total_holiday_ot = 0
-    total_special_ot = 0
     grand_total_salary = 0
 
     for row in data:
         total_normal_ot += flt(row["normal_ot_hours"])
         total_holiday_ot += flt(row["holiday_ot_hours"])
-        total_special_ot += flt(row["special_ot_hours"])
         grand_total_salary += flt(row["total_ot_salary"])
 
     data.append({
@@ -166,7 +156,6 @@ def get_data(filters):
         "employee_name": "TOTAL",
         "normal_ot_hours": flt(total_normal_ot, 2),
         "holiday_ot_hours": flt(total_holiday_ot, 2),
-        "special_ot_hours": flt(total_special_ot, 2),
         "total_ot_salary": flt(grand_total_salary, 2),
         "is_total_row": 1
     })
@@ -177,7 +166,6 @@ def get_data(filters):
     for row in data:
         row["normal_ot_hours"] = flt(row["normal_ot_hours"], 2)
         row["holiday_ot_hours"] = flt(row["holiday_ot_hours"], 2)
-        row["special_ot_hours"] = flt(row["special_ot_hours"], 2)
         row["total_ot_salary"] = flt(row["total_ot_salary"], 2)
 
     return data
