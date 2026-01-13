@@ -39,8 +39,8 @@ def get_columns():
         },
         {
             "label": "Holiday OT Days",
-            "fieldname": "holiday_ot_hours",  # days me aa raha hai
-            "fieldtype": "Float",
+            "fieldname": "holiday_ot_hours",  # now counting rows
+            "fieldtype": "int",
             "width": 180
         },
         {
@@ -110,7 +110,7 @@ def get_data(filters):
                 "employee_name": row.employee_name,
                 "working_hours": 0.0,
                 "normal_ot_hours": 0.0,
-                "holiday_ot_hours": 0.0,  # DAYS
+                "holiday_ot_hours": 0.0,  # now counting rows
                 "total_ot_salary": 0.0,
             }
 
@@ -118,18 +118,18 @@ def get_data(filters):
         hourly_salary = (base_salary / 30) / 8 if base_salary else 0
 
         normal_ot = flt(row.custom_normal_ot)
-        holiday_ot_hours = flt(row.custom_holiday_ot)
+        holiday_ot_hours = row.custom_holiday_ot  # just check if value exists
         working_hours = flt(row.working_hours)
 
-        # Holiday OT hours → days
-        holiday_ot_days = holiday_ot_hours / 8 if holiday_ot_hours else 0
+        # ✅ Holiday OT count → 1 per document if value exists
+        holiday_ot_days = 1 if holiday_ot_hours else 0
 
         summary[row.employee]["working_hours"] += working_hours
         summary[row.employee]["normal_ot_hours"] += normal_ot
         summary[row.employee]["holiday_ot_hours"] += holiday_ot_days
 
         # ✅ FIXED SALARY RULE
-        if holiday_ot_hours > 0:
+        if holiday_ot_hours:
             summary[row.employee]["total_ot_salary"] += 100
         else:
             summary[row.employee]["total_ot_salary"] += hourly_salary * normal_ot
@@ -155,7 +155,7 @@ def get_data(filters):
         "employee": "",
         "employee_name": "TOTAL",
         "normal_ot_hours": flt(total_normal_ot, 2),
-        "holiday_ot_hours": flt(total_holiday_ot, 2),
+        "holiday_ot_hours": flt(total_holiday_ot),
         "total_ot_salary": flt(grand_total_salary, 2),
         "is_total_row": 1
     })
