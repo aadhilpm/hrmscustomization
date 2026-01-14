@@ -1,26 +1,58 @@
 <!DOCTYPE html>
 <html>
+
 <head>
     <meta charset="UTF-8">
     <title>Overtime Details</title>
     <style>
+        /* 1. Basic Page Setup */
+        @page {
+            size: auto;
+            margin: 10mm; /* Printer ka margin */
+        }
+
         body {
             font-family: Arial, sans-serif;
             font-size: 11px;
             margin: 0;
+            padding: 0;
         }
 
-        /* ===== TABLE ===== */
+        /* 2. Table Layout */
         table {
             width: 100%;
             border-collapse: collapse;
-            page-break-inside: auto;
+            table-layout: fixed;
         }
 
+        /* 3. Header aur Footer styling */
+        .report-header-content {
+            text-align: center;
+            width: 100%;
+        }
+
+        .header-img, .footer-img {
+            width: 100%;
+            display: block;
+        }
+
+        .title {
+            font-size: 16px;
+            font-weight: bold;
+            margin: 10px 0 5px 0;
+        }
+
+        .filters {
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+
+        /* 4. Table Cells */
         th, td {
             border: 1px solid #000;
-            padding: 4px;
+            padding: 6px 4px;
             text-align: center;
+            word-wrap: break-word;
         }
 
         th {
@@ -28,123 +60,102 @@
             font-weight: bold;
         }
 
-        /* Repeat header and footer on each printed page */
-        thead { display: table-header-group; }
-        tfoot { display: table-footer-group; }
-
-        tr { page-break-inside: avoid; page-break-after: auto; }
-
-        /* ===== HEADER & FOOTER STYLING ===== */
-        .header, .footer {
-            width: 100%;
-            text-align: center;
+        /* 5. Sab se important part: Repeating Header/Footer */
+        thead {
+            display: table-header-group;
         }
 
-        .header img, .footer img {
-            width: 100%;
-            display: block;
+        tfoot {
+            display: table-footer-group;
         }
 
-        .header .title {
-            font-size: 16px;
-            font-weight: bold;
-            margin: 4px 0;
+        tr {
+            page-break-inside: avoid;
         }
-
-        .header .filters {
-            font-size: 12px;
-            margin-bottom: 4px;
-        }
-
-        .footer-text {
-            font-size: 10px;
-        }
-
     </style>
 </head>
+
 <body>
 
-<table>
-    <!-- ===== HEADER (repeats every page) ===== -->
-    <thead>
-        <tr>
-            <th colspan="8" style="border: none;">
-                <div class="header">
-                    {% if filters.branch == "SEG" %}
-                        <img src="/assets/hrmscustomization/images/header_2.png">
-                    {% else %}
-                        <img src="/assets/hrmscustomization/images/header.png">
-                    {% endif %}
+    <div class="content-padding">
+        <table>
+            <thead>
+                <tr>
+                    <td colspan="8" style="border: none !important; padding-bottom: 20px;">
+                        <div class="report-header-content">
+                            {% if filters.branch == "SEG" %}
+                            <img src="/assets/hrmscustomization/images/header_2.png" class="header-img">
+                            {% else %}
+                            <img src="/assets/hrmscustomization/images/header.png" class="header-img">
+                            {% endif %}
+                            <div class="title">Overtime Detail</div>
+                            <div class="filters">
+                                Period: <strong>{{ filters.from_date }} to {{ filters.to_date }}</strong>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th style="width: 20%;">Employee</th>
+                    <th style="width: 20%;">Employee Name</th>
+                    <th style="width: 10%;">Date</th>
+                    <th style="width: 10%;">Working Hours</th>
+                    <th style="width: 10%;">Normal OT Hours</th>
+                    <th style="width: 10%;">Holiday OT Hours</th>
+                    <th style="width: 10%;">Special OT Hours</th>
+                    <th style="width: 10%;">Total OT Salary</th>
+                </tr>
+            </thead>
 
-                    <div class="title">Overtime Details</div>
-                    <div class="filters">
-                        Period: <strong>{{ filters.from_date }} to {{ filters.to_date }}</strong>
-                    </div>
-                </div>
-            </th>
-        </tr>
-        <tr>
-            <th>Employee</th>
-            <th>Employee Name</th>
-            <th>Date</th>
-            <th>Working Hours</th>
-            <th>Normal OT Hours</th>
-            <th>Holiday OT Hours</th>
-            <th>Special OT Hours</th>
-            <th>Total OT Salary</th>
-        </tr>
-    </thead>
 
-    <!-- ===== FOOTER (repeats every page) ===== -->
-    <tfoot>
-        <tr>
-            <td colspan="8" style="border: none;">
-                <div class="footer">
-                    {% if filters.branch == "SEG" %}
-                        <img src="/assets/hrmscustomization/images/footer_2.png">
-                    {% else %}
-                        <img src="/assets/hrmscustomization/images/footer.png">
-                    {% endif %}
-                </div>
-            </td>
-        </tr>
-    </tfoot>
+            <tbody>
+                <!-- ===== NORMAL ROWS ===== -->
+                {% for row in data %}
+                {% if not row.is_total_row %}
+                <tr>
+                    <td>{{ row.employee }}</td>
+                    <td>{{ row.employee_name }}</td>
+                    <td>{{ row.date }}</td>
+                    <td>{{ row.working_hours }}</td>
+                    <td>{{ row.normal_ot_hours }}</td>
+                    <td>{{ row.holiday_ot_hours }}</td>
+                    <td>{{ row.special_ot_hours }}</td>
+                    <td style="text-align:right">{{ row.total_ot_salary }}</td>
+                </tr>
+                {% endif %}
+                {% endfor %}
 
-<tbody>
-    <!-- ===== NORMAL ROWS ===== -->
-    {% for row in data %}
-        {% if not row.is_total_row %}
-        <tr>
-            <td>{{ row.employee }}</td>
-            <td>{{ row.employee_name }}</td>
-            <td>{{ row.date }}</td>
-            <td>{{ row.working_hours }}</td>
-            <td>{{ row.normal_ot_hours }}</td>
-            <td>{{ row.holiday_ot_hours }}</td>
-            <td>{{ row.special_ot_hours }}</td>
-            <td style="text-align:right">{{ row.total_ot_salary }}</td>
-        </tr>
-        {% endif %}
-    {% endfor %}
-
-    <!-- ===== TOTAL ROW (ONLY ONCE) ===== -->
-    {% for row in data %}
-        {% if row.is_total_row %}
-        <tr style="font-weight:bold; background:#e6e6e6;">
-            <td colspan="3" style="text-align:left;">
-                TOTAL
-            </td>
-            <td>{{ row.working_hours }}</td>
-            <td>{{ row.normal_ot_hours }}</td>
-            <td>{{ row.holiday_ot_hours }}</td>
-            <td>{{ row.special_ot_hours }}</td>
-            <td style="text-align:right">{{ row.total_ot_salary }}</td>
-        </tr>
-        {% endif %}
-    {% endfor %}
-</tbody>
-
-</table>
+                <!-- ===== TOTAL ROW (ONLY ONCE) ===== -->
+                {% for row in data %}
+                {% if row.is_total_row %}
+                <tr style="font-weight:bold; background:#e6e6e6;">
+                    <td colspan="3" style="text-align:left;">
+                        TOTAL
+                    </td>
+                    <td>{{ row.working_hours }}</td>
+                    <td>{{ row.normal_ot_hours }}</td>
+                    <td>{{ row.holiday_ot_hours }}</td>
+                    <td>{{ row.special_ot_hours }}</td>
+                    <td style="text-align:right">{{ row.total_ot_salary }}</td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+            </tbody>
+            <!-- ===== FOOTER (repeats every page) ===== -->
+            <tfoot>
+                <tr>
+                    <td colspan="8" style="border: none !important; padding-top: 20px;">
+                        {% if filters.branch == "SEG" %}
+                        <img src="/assets/hrmscustomization/images/footer_2.png" class="footer-img">
+                        {% else %}
+                        <img src="/assets/hrmscustomization/images/footer.png" class="footer-img">
+                        {% endif %}
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
 
 </body>
+
 </html>
