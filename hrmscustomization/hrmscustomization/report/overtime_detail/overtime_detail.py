@@ -69,7 +69,6 @@ def get_data(filters):
         branch_condition=branch_condition
     ), params, as_dict=1)
 
-    salary_map = get_salary_map()
     data = []
 
     total_working_hours = 0
@@ -79,10 +78,11 @@ def get_data(filters):
     grand_total_salary = 0
 
     for r in attendance:
-        base_salary = flt(salary_map.get(r.employee))
-        hourly_rate = base_salary / 30 / 8
+        # ✅ DATE-WISE SALARY (KEY CHANGE)
+        base_salary = get_salary_for_date(r.employee, r.attendance_date)
+        hourly_rate = base_salary / 30 / 8 if base_salary else 0
 
-        # ✅ FIXED SALARY RULE
+        # ✅ SALARY RULE (UNCHANGED)
         if flt(r.custom_holiday_ot) > 0 or flt(r.custom_special_ot) > 0:
             total_salary = 100
         else:
@@ -121,17 +121,19 @@ def get_data(filters):
     return data
 
 
-def get_salary_map():
-    rows = frappe.db.sql("""
-        SELECT employee, custom_total_salary
+# ------------------------------------------------
+# DATE-WISE SALARY FROM SALARY STRUCTURE ASSIGNMENT
+# ------------------------------------------------
+def get_salary_for_date(employee, attendance_date):
+    row = frappe.db.sql("""
+        SELECT custom_total_salary
         FROM `tabSalary Structure Assignment`
-        WHERE docstatus = 1
-        ORDER BY employee, from_date DESC
-    """, as_dict=1)
+        WHERE
+            employee = %s
+            AND docstatus = 1
+            AND from_date <= %s
+        ORDER BY from_date DESC
+        LIMIT 1
+    """, (employee, attendance_date), as_dict=1)
 
-    salary_map = {}
-    for r in rows:
-        if r.employee not in salary_map:
-            salary_map[r.employee] = r.custom_total_salary
-
-    return salary_map
+    return flt(row[0].custom_total_salary) if row else 0
