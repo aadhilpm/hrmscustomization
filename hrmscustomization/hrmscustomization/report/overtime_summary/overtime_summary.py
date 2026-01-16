@@ -39,8 +39,8 @@ def get_columns():
         },
         {
             "label": "Holiday OT Days",
-            "fieldname": "holiday_ot_hours",  # now counting rows
-            "fieldtype": "int",
+            "fieldname": "holiday_ot_hours",
+            "fieldtype": "Int",
             "width": 180
         },
         {
@@ -78,6 +78,7 @@ def get_data(filters):
         SELECT
             a.employee,
             a.employee_name,
+            a.attendance_date,
             a.working_hours,
             a.custom_normal_ot,
             a.custom_holiday_ot
@@ -94,12 +95,7 @@ def get_data(filters):
     """, params, as_dict=1)
 
     # -----------------------------
-    # 3️⃣ Salary map
-    # -----------------------------
-    salary_map = get_salary_map()
-
-    # -----------------------------
-    # 4️⃣ Aggregate per employee
+    # 3️⃣ Aggregate per employee
     # -----------------------------
     summary = {}
 
@@ -108,39 +104,37 @@ def get_data(filters):
             summary[row.employee] = {
                 "employee": row.employee,
                 "employee_name": row.employee_name,
-                "working_hours": 0.0,
                 "normal_ot_hours": 0.0,
-                "holiday_ot_hours": 0.0,  # now counting rows
+                "holiday_ot_hours": 0.0,
                 "total_ot_salary": 0.0,
             }
 
-        base_salary = flt(salary_map.get(row.employee))
+        # ✅ DATE-WISE SALARY (MAIN FIX)
+        base_salary = get_salary_for_date(row.employee, row.attendance_date)
         hourly_salary = (base_salary / 30) / 8 if base_salary else 0
 
         normal_ot = flt(row.custom_normal_ot)
-        holiday_ot_hours = row.custom_holiday_ot  # just check if value exists
-        working_hours = flt(row.working_hours)
+        holiday_ot = flt(row.custom_holiday_ot)
 
-        # ✅ Holiday OT count → 1 per document if value exists
-        holiday_ot_days = 1 if holiday_ot_hours else 0
+        # ✅ Holiday OT = 1 day per attendance if value exists
+        holiday_ot_days = 1 if holiday_ot > 0 else 0
 
-        summary[row.employee]["working_hours"] += working_hours
         summary[row.employee]["normal_ot_hours"] += normal_ot
         summary[row.employee]["holiday_ot_hours"] += holiday_ot_days
 
-        # ✅ FIXED SALARY RULE
-        if holiday_ot_hours:
+        # ✅ Salary Rule
+        if holiday_ot > 0:
             summary[row.employee]["total_ot_salary"] += 100
         else:
             summary[row.employee]["total_ot_salary"] += hourly_salary * normal_ot
 
     # -----------------------------
-    # 5️⃣ Convert to list
+    # 4️⃣ Convert to list
     # -----------------------------
     data = list(summary.values())
 
     # -----------------------------
-    # 6️⃣ TOTAL row
+    # 5️⃣ TOTAL row
     # -----------------------------
     total_normal_ot = 0
     total_holiday_ot = 0
@@ -161,7 +155,7 @@ def get_data(filters):
     })
 
     # -----------------------------
-    # 7️⃣ Rounding
+    # 6️⃣ Rounding
     # -----------------------------
     for row in data:
         row["normal_ot_hours"] = flt(row["normal_ot_hours"], 2)
@@ -171,20 +165,19 @@ def get_data(filters):
     return data
 
 
-# -----------------------------
-# 8️⃣ Salary mapping helper
-# -----------------------------
-def get_salary_map():
-    rows = frappe.db.sql("""
-        SELECT employee, custom_total_salary
+# ------------------------------------------------
+# 7️⃣ DATE-WISE SALARY FROM SALARY STRUCTURE ASSIGNMENT
+# ------------------------------------------------
+def get_salary_for_date(employee, attendance_date):
+    row = frappe.db.sql("""
+        SELECT custom_total_salary
         FROM `tabSalary Structure Assignment`
-        WHERE docstatus = 1
-        ORDER BY employee, from_date DESC
-    """, as_dict=1)
+        WHERE
+            employee = %s
+            AND docstatus = 1
+            AND from_date <= %s
+        ORDER BY from_date DESC
+        LIMIT 1
+    """, (employee, attendance_date), as_dict=1)
 
-    salary_map = {}
-    for r in rows:
-        if r.employee not in salary_map:
-            salary_map[r.employee] = r.custom_total_salary
-
-    return salary_map
+    return flt(row[0].custom_total_salary) if row else 0

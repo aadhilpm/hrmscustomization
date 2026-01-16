@@ -16,12 +16,23 @@ def get_columns():
         {"label": "Employee", "fieldname": "employee", "fieldtype": "Link", "options": "Employee", "width": 120},
         {"label": "Employee Name", "fieldname": "employee_name", "width": 160},
         {"label": "Date", "fieldname": "date", "fieldtype": "Date", "width": 100},
-        {"label": "Working Hours", "fieldname": "working_hours", "width": 120},
-        {"label": "Normal OT Hours", "fieldname": "normal_ot_hours", "width": 140},
-        {"label": "Holiday OT Hours", "fieldname": "holiday_ot_hours", "width": 150},
-        {"label": "Special OT Hours", "fieldname": "special_ot_hours", "width": 150},
-        {"label": "Total OT Salary", "fieldname": "total_ot_salary", "fieldtype": "Currency", "width": 150},
+
+        {"label": "Working Hours", "fieldname": "working_hours",
+         "fieldtype": "Float", "precision": 2, "width": 120},
+
+        {"label": "Normal OT Hours", "fieldname": "normal_ot_hours",
+         "fieldtype": "Float", "precision": 2, "width": 140},
+
+        {"label": "Holiday OT Hours", "fieldname": "holiday_ot_hours",
+         "fieldtype": "Float", "precision": 2, "width": 150},
+
+        {"label": "Special OT Hours", "fieldname": "special_ot_hours",
+         "fieldtype": "Float", "precision": 2, "width": 150},
+
+        {"label": "Total OT Salary", "fieldname": "total_ot_salary",
+         "fieldtype": "Currency", "precision": 2, "width": 150},
     ]
+
 
 
 def get_data(filters):
@@ -78,42 +89,49 @@ def get_data(filters):
     grand_total_salary = 0
 
     for r in attendance:
-        # ✅ DATE-WISE SALARY (KEY CHANGE)
-        base_salary = get_salary_for_date(r.employee, r.attendance_date)
-        hourly_rate = base_salary / 30 / 8 if base_salary else 0
+        # 🔹 SAFE 2 DECIMAL VALUES
+        working_hours = flt(r.working_hours, 2)
+        normal_ot = flt(r.custom_normal_ot, 2)
+        holiday_ot = flt(r.custom_holiday_ot, 2)
+        special_ot = flt(r.custom_special_ot, 2)
 
-        # ✅ SALARY RULE (UNCHANGED)
-        if flt(r.custom_holiday_ot) > 0 or flt(r.custom_special_ot) > 0:
+        # 🔹 DATE-WISE SALARY
+        base_salary = flt(get_salary_for_date(r.employee, r.attendance_date), 2)
+        hourly_rate = flt(base_salary / 30 / 8, 2) if base_salary else 0
+
+        # 🔹 SALARY LOGIC
+        if holiday_ot > 0 or special_ot > 0:
             total_salary = 100
         else:
-            total_salary = flt(r.custom_normal_ot) * hourly_rate
+            total_salary = flt(normal_ot * hourly_rate, 2)
 
-        total_working_hours += flt(r.working_hours)
-        total_normal_ot += flt(r.custom_normal_ot)
-        total_holiday_ot += flt(r.custom_holiday_ot)
-        total_special_ot += flt(r.custom_special_ot)
-        grand_total_salary += flt(total_salary)
+        # 🔹 TOTALS (ONLY 2 DECIMAL ADDITION)
+        total_working_hours += working_hours
+        total_normal_ot += normal_ot
+        total_holiday_ot += holiday_ot
+        total_special_ot += special_ot
+        grand_total_salary += flt(total_salary, 2)
 
         data.append({
             "employee": r.employee,
             "employee_name": r.employee_name,
             "date": r.attendance_date,
-            "working_hours": flt(r.working_hours),
-            "normal_ot_hours": flt(r.custom_normal_ot),
-            "holiday_ot_hours": flt(r.custom_holiday_ot),
-            "special_ot_hours": flt(r.custom_special_ot),
+            "working_hours": working_hours,
+            "normal_ot_hours": normal_ot,
+            "holiday_ot_hours": holiday_ot,
+            "special_ot_hours": special_ot,
             "total_ot_salary": flt(total_salary, 2),
         })
 
-    # ✅ TOTAL ROW
+    # 🔹 FINAL TOTAL ROW (SAFE)
     data.append({
         "employee": "",
         "employee_name": "<b>TOTAL</b>",
         "date": "",
-        "working_hours": flt(total_working_hours),
-        "normal_ot_hours": flt(total_normal_ot),
-        "holiday_ot_hours": flt(total_holiday_ot),
-        "special_ot_hours": flt(total_special_ot),
+        "working_hours": flt(total_working_hours, 2),
+        "normal_ot_hours": flt(total_normal_ot, 2),
+        "holiday_ot_hours": flt(total_holiday_ot, 2),
+        "special_ot_hours": flt(total_special_ot, 2),
         "total_ot_salary": flt(grand_total_salary, 2),
         "is_total_row": 1
     })
@@ -136,4 +154,4 @@ def get_salary_for_date(employee, attendance_date):
         LIMIT 1
     """, (employee, attendance_date), as_dict=1)
 
-    return flt(row[0].custom_total_salary) if row else 0
+    return flt(row[0].custom_total_salary, 2) if row else 0
