@@ -1,0 +1,92 @@
+<table class="table table-bordered table-condensed">
+    <thead>
+            <tr>
+                <td colspan="9" style="border: none !important; padding-bottom: 20px;">
+                    <div class="report-header-content">
+                        {% if filters.branch == "SEG" %}
+                        <img src="/assets/hrmscustomization/images/header_2.png" class="header-img">
+                        {% else %}
+                        <img src="/assets/hrmscustomization/images/header.png" class="header-img">
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="9">
+                    <div class="report-header">
+                        <h2 class="text-center">{%= __("Annual Leave Movement Report") %}</h2>
+                        <h4 class="text-center">{%= filters.year %}</h4>
+                        {% if (filters.branch) { %}
+                            <h5 class="text-center">{%= __("Branch: ") %} {%= filters.branch %}</h5>
+                        {% } %}
+                    </div>
+                </td>
+            </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <th style="width: 5%">{%= __("Sr") %}</th>
+            <th style="width: 15%">{%= __("Employee ID") %}</th>
+            <th style="width: 20%">{%= __("Employee Name") %}</th>
+            <th style="width: 10%">{%= __("Joining Date") %}</th>
+            <th style="width: 10%">{%= __("Allocated") %}</th>
+            <th style="width: 10%">{%= __("Taken") %}</th>
+            <th style="width: 10%">{%= __("Balance") %}</th>
+            <th style="width: 10%">{%= __("Salary") %}</th>
+            <th style="width: 10%">{%= __("Leave Value") %}</th>
+        </tr>
+        {% 
+            var total_allocated = 0;
+            var total_taken = 0;
+            var total_balance = 0;
+            var total_value = 0;
+        %}
+        {% for(var i=0, l=data.length; i<l; i++) { %}
+            <tr>
+                <td>{%= i+1 %}</td>
+                <td>{%= data[i].employee %}</td>
+                <td>{%= data[i].employee_name %}</td>
+                <td>{%= data[i].joining_date %}</td>
+                <td class="text-right">{%= data[i].allocated_days %}</td>
+                <td class="text-right">{%= data[i].leave_taken %}</td>
+                <td class="text-right">{%= data[i].year_end_leave_balance %}</td>
+                <td class="text-right">{%= format_currency(data[i].total_salary) %}</td>
+                <td class="text-right">{%= format_currency(data[i].year_end_leave_salary) %}</td>
+            </tr>
+            {% 
+                total_allocated += flt(data[i].allocated_days);
+                total_taken += flt(data[i].leave_taken);
+                total_balance += flt(data[i].year_end_leave_balance);
+                total_value += flt(data[i].year_end_leave_salary);
+            %}
+        {% } %}
+    </tbody>
+    <tr style="background-color: #eee; font-weight: bold;">
+        <td colspan="4" class="text-right">{%= __("Grand Total") %}</td>
+        <td class="text-right">{%= total_allocated.toFixed(2) %}</td>
+        <td class="text-right">{%= total_taken.toFixed(2) %}</td>
+        <td class="text-right">{%= total_balance.toFixed(2) %}</td>
+        <td></td>
+        <td class="text-right">{%= format_currency(total_value) %}</td>
+    </tr>
+    <tfoot>
+            <tr>
+                <td colspan="9" style="border: none !important; padding-top: 20px;">
+                    {% if filters.branch == "SEG" %}
+                    <img src="/assets/hrmscustomization/images/footer_2.png" class="footer-img">
+                    {% else %}
+                    <img src="/assets/hrmscustomization/images/footer.png" class="footer-img">
+                    {% endif %}
+                </td>
+            </tr>
+    </tfoot>
+</table>
+
+<style>
+    .report-header { margin-bottom: 20px; }
+    .table { font-size: 11px; }
+    th { background-color: #f8f9fa !important; text-align: center; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    tfoot tr td { border-top: 2px solid #000 !important; }
+</style>
