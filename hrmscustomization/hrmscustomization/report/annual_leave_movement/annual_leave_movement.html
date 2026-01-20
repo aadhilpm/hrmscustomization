@@ -14,7 +14,7 @@
             <tr>
                 <td colspan="9">
                     <div class="report-header">
-                        <h2 class="text-center">{%= __("Annual Leave Movement Report") %}</h2>
+                        <h2 class="text-center">{%= __("Annual Leave Report") %}</h2>
                         <h4 class="text-center">{%= filters.year %}</h4>
                         {% if (filters.branch) { %}
                             <h5 class="text-center">{%= __("Branch: ") %} {%= filters.branch %}</h5>
@@ -63,9 +63,9 @@
     </tbody>
     <tr style="background-color: #eee; font-weight: bold;">
         <td colspan="4" class="text-right">{%= __("Grand Total") %}</td>
-        <td class="text-right">{%= total_allocated.toFixed(2) %}</td>
-        <td class="text-right">{%= total_taken.toFixed(2) %}</td>
-        <td class="text-right">{%= total_balance.toFixed(2) %}</td>
+        <td class="text-right"></td>
+        <td class="text-right"></td>
+        <td class="text-right"></td>
         <td></td>
         <td class="text-right">{%= format_currency(total_value) %}</td>
     </tr>
