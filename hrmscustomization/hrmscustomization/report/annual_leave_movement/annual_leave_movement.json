@@ -1,5 +1,5 @@
 {
- "add_total_row": 0,
+ "add_total_row": 1,
  "add_translate_data": 0,
  "columns": [],
  "creation": "2026-01-20 13:44:15.200561",
@@ -10,7 +10,7 @@
  "idx": 0,
  "is_standard": "Yes",
  "letter_head": null,
- "modified": "2026-01-20 13:44:15.200561",
+ "modified": "2026-01-22 15:31:18.399224",
  "modified_by": "Administrator",
  "module": "Hrmscustomization",
  "name": "Annual Leave Movement",
