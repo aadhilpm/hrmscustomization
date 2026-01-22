@@ -1,92 +1,157 @@
 <table class="table table-bordered table-condensed">
     <thead>
-            <tr>
-                <td colspan="9" style="border: none !important; padding-bottom: 20px;">
-                    <div class="report-header-content">
-                        {% if filters.branch == "SEG" %}
-                        <img src="/assets/hrmscustomization/images/header_2.png" class="header-img">
-                        {% else %}
-                        <img src="/assets/hrmscustomization/images/header.png" class="header-img">
-                        {% endif %}
-                    </div>
-                </td>
-            </tr>
-            <tr>
-                <td colspan="9">
-                    <div class="report-header">
-                        <h2 class="text-center">{%= __("Annual Leave Report") %}</h2>
-                        <h4 class="text-center">{%= filters.year %}</h4>
-                        {% if (filters.branch) { %}
-                            <h5 class="text-center">{%= __("Branch: ") %} {%= filters.branch %}</h5>
-                        {% } %}
-                    </div>
-                </td>
-            </tr>
-    </thead>
-    <tbody>
         <tr>
-            <th style="width: 5%">{%= __("Sr") %}</th>
-            <th style="width: 15%">{%= __("Employee ID") %}</th>
-            <th style="width: 20%">{%= __("Employee Name") %}</th>
-            <th style="width: 10%">{%= __("Joining Date") %}</th>
-            <th style="width: 10%">{%= __("Allocated") %}</th>
-            <th style="width: 10%">{%= __("Taken") %}</th>
-            <th style="width: 10%">{%= __("Balance") %}</th>
-            <th style="width: 10%">{%= __("Salary") %}</th>
-            <th style="width: 10%">{%= __("Leave Value") %}</th>
+            <td colspan="9" style="border:none;padding-bottom:20px;">
+                <div class="report-header-content">
+                    {% if filters.branch == "SEG" %}
+                        <img src="/assets/hrmscustomization/images/header_2.png" class="header-img">
+                    {% else %}
+                        <img src="/assets/hrmscustomization/images/header.png" class="header-img">
+                    {% endif %}
+                </div>
+            </td>
         </tr>
+        <tr>
+            <td colspan="9">
+                <div class="report-header">
+                    <h2 class="text-center">{%= __("Annual Leave Report") %}</h2>
+                    <h4 class="text-center">{%= filters.year %}</h4>
+                    {% if (filters.branch) { %}
+                        <h5 class="text-center">
+                            {%= __("Branch: ") %} {%= filters.branch %}
+                        </h5>
+                    {% } %}
+                </div>
+            </td>
+        </tr>
+
+        <!-- Table Header Row (will repeat on every page) -->
+        <tr>
+            <th>Sr</th>
+            <th>Employee ID</th>
+            <th>Employee Name</th>
+            <th>Joining Date</th>
+            <th>Allocated</th>
+            <th>Taken</th>
+            <th>Balance</th>
+            <th>Salary</th>
+            <th>Leave Value</th>
+        </tr>
+    </thead>
+
+    <tbody>
         {% 
-            var total_allocated = 0;
-            var total_taken = 0;
-            var total_balance = 0;
             var total_value = 0;
         %}
-        {% for(var i=0, l=data.length; i<l; i++) { %}
-            <tr>
-                <td>{%= i+1 %}</td>
-                <td>{%= data[i].employee %}</td>
-                <td>{%= data[i].employee_name %}</td>
-                <td>{%= data[i].joining_date %}</td>
-                <td class="text-right">{%= data[i].allocated_days %}</td>
-                <td class="text-right">{%= data[i].leave_taken %}</td>
-                <td class="text-right">{%= data[i].year_end_leave_balance %}</td>
-                <td class="text-right">{%= format_currency(data[i].total_salary) %}</td>
-                <td class="text-right">{%= format_currency(data[i].year_end_leave_salary) %}</td>
-            </tr>
-            {% 
-                total_allocated += flt(data[i].allocated_days);
-                total_taken += flt(data[i].leave_taken);
-                total_balance += flt(data[i].year_end_leave_balance);
-                total_value += flt(data[i].year_end_leave_salary);
-            %}
+
+        {% for(var i=0; i<data.length; i++) { %}
+        <tr>
+            <td>{%= i+1 %}</td>
+            <td>{%= data[i].employee %}</td>
+            <td>{%= data[i].employee_name %}</td>
+            <td>{%= data[i].joining_date %}</td>
+            <td class="text-right">{%= data[i].allocated_days %}</td>
+            <td class="text-right">{%= data[i].leave_taken %}</td>
+            <td class="text-right">{%= data[i].year_end_leave_balance %}</td>
+            <td class="text-right">{%= format_currency(data[i].total_salary) %}</td>
+            <td class="text-right">
+                {%= format_currency(data[i].year_end_leave_salary) %}
+            </td>
+        </tr>
+
+        {% total_value += flt(data[i].year_end_leave_salary); %}
         {% } %}
     </tbody>
-    <tr style="background-color: #eee; font-weight: bold;">
-        <td colspan="4" class="text-right">{%= __("Grand Total") %}</td>
-        <td class="text-right"></td>
-        <td class="text-right"></td>
-        <td class="text-right"></td>
-        <td></td>
+
+    <!-- Grand Total Row -->
+    <tr style="font-weight:bold;background:#eee;">
+        <td colspan="8" class="text-right">{%= __("Grand Total") %}</td>
         <td class="text-right">{%= format_currency(total_value) %}</td>
     </tr>
-    <tfoot>
-            <tr>
-                <td colspan="9" style="border: none !important; padding-top: 20px;">
-                    {% if filters.branch == "SEG" %}
-                    <img src="/assets/hrmscustomization/images/footer_2.png" class="footer-img">
-                    {% else %}
-                    <img src="/assets/hrmscustomization/images/footer.png" class="footer-img">
-                    {% endif %}
-                </td>
-            </tr>
+
+    <!-- Dummy tfoot row to reserve space for fixed footer (invisible) -->
+    <tfoot style="display: table-footer-group;">
+        <tr style="visibility: collapse; height: 160px; border: none;">
+            <td colspan="9" style="border: none; height: 160px;">&nbsp;</td>
+        </tr>
     </tfoot>
 </table>
 
+<!-- PRINT FOOTER (FIXED at bottom of every page) -->
+<div class="print-footer">
+    {% if filters.branch == "SEG" %}
+        <img src="/assets/hrmscustomization/images/footer_2.png" class="footer-img">
+    {% else %}
+        <img src="/assets/hrmscustomization/images/footer.png" class="footer-img">
+    {% endif %}
+</div>
+
 <style>
-    .report-header { margin-bottom: 20px; }
-    .table { font-size: 11px; }
-    th { background-color: #f8f9fa !important; text-align: center; }
-    .text-right { text-align: right; }
-    .text-center { text-align: center; }
-    tfoot tr td { border-top: 2px solid #000 !important; }
+/* ===================== PRINT / PDF ===================== */
+@media print {
+    @page {
+        margin: 1.5cm 1cm 2cm 1cm; /* top right bottom left */
+    }
+
+    .print-footer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        text-align: center;
+        height: auto; /* let image decide height */
+        z-index: 999;
+    }
+
+    body {
+        margin-bottom: 180px !important; /* ← Increased to 180px — adjust if needed */
+        padding-bottom: 20px;
+    }
+
+    /* Prevent rows from breaking across pages badly */
+    table {
+        page-break-inside: auto;
+        width: 100%;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+
+    tfoot {
+        display: table-footer-group;
+    }
+
+    tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+    }
+
+    /* Make sure last rows don't hide under footer */
+    tbody tr:last-child {
+        page-break-after: always;
+    }
+}
+
+/* General styles */
+.table { font-size: 11px; border-collapse: collapse; }
+th { 
+    background: #f8f9fa; 
+    text-align: center; 
+    padding: 6px; 
+    border: 1px solid #dee2e6;
+}
+td { 
+    padding: 6px; 
+    border: 1px solid #dee2e6;
+}
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+
+/* Optional: Make images responsive */
+.header-img, .footer-img {
+    max-width: 100%;
+    height: auto;
+}
 </style>
