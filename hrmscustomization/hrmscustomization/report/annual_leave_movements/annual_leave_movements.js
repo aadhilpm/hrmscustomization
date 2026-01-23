@@ -1,4 +1,7 @@
-frappe.query_reports["Annual Leave Movement"] = {
+// Copyright (c) 2026, Aadhil and contributors
+// For license information, please see license.txt
+
+frappe.query_reports["Annual Leave Movements"] = {
     filters: [
         { 
             fieldname: "year", 
