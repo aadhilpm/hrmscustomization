@@ -1,0 +1,72 @@
+import frappe
+
+def execute(filters=None):
+    if not filters:
+        filters = {}
+
+    data = get_data(filters)
+
+    # Define columns (same order as SQL query)
+    columns = [
+        {"label": "Employee", "fieldname": "Employee", "fieldtype": "Data", "width": 130},
+        {"label": "Employee Name", "fieldname": "Employee Name", "fieldtype": "Data", "width": 300},
+        {"label": "Joining Date", "fieldname": "Joining Date", "fieldtype": "Date", "width": 120},
+        {"label": "Basic Salary", "fieldname": "Basic Salary", "fieldtype": "Currency", "width": 120},
+        {"label": "Accrued Days", "fieldname": "Accrued Days", "fieldtype": "Float", "width": 120},
+        {"label": "Accrued Gratuity Amount", "fieldname": "Accrued Gratuity Amount", "fieldtype": "Currency", "width": 130},
+        {"label": "Paid Gratuity", "fieldname": "Paid Gratuity", "fieldtype": "Currency", "width": 120},
+        {"label": "Year End Gratuity Amount", "fieldname": "Year End Gratuity Amount", "fieldtype": "Currency", "width": 130},
+    ]
+
+    # Return 6 values as Frappe expects
+    return columns, data, None, None, None, 0  # message, chart, report_summary, skip_total_row
+
+def get_data(filters):
+    year = filters.get("year")
+    branch = filters.get("branch") or None
+
+    query = """
+        SELECT
+            e.name AS Employee,
+            e.employee_name AS `Employee Name`,
+            e.date_of_joining AS `Joining Date`,
+            ssa.base AS `Basic Salary`,
+            ROUND(
+                (DATEDIFF(CONCAT(%(year)s, '-12-31'), GREATEST(e.date_of_joining, CONCAT(%(year)s, '-01-01'))) + 1) * (21.0 / 365.0),
+                1
+            ) AS `Accrued Days`,
+            ROUND(
+                (DATEDIFF(CONCAT(%(year)s, '-12-31'), GREATEST(e.date_of_joining, CONCAT(%(year)s, '-01-01'))) + 1) * (21.0 / 365.0) * (ssa.base / 30.0),
+                2
+            ) AS `Accrued Gratuity Amount`,
+            ROUND(IFNULL(gp.paid_amount, 0), 2) AS `Paid Gratuity`,
+            ROUND(
+                ((DATEDIFF(CONCAT(%(year)s, '-12-31'), GREATEST(e.date_of_joining, CONCAT(%(year)s, '-01-01'))) + 1) * (21.0 / 365.0) * (ssa.base / 30.0)) - IFNULL(gp.paid_amount, 0),
+                2
+            ) AS `Year End Gratuity Amount`
+        FROM `tabEmployee` e
+        LEFT JOIN (
+            SELECT s1.employee, s1.base
+            FROM `tabSalary Structure Assignment` s1
+            INNER JOIN (
+                SELECT employee, MAX(from_date) AS from_date
+                FROM `tabSalary Structure Assignment`
+                WHERE from_date <= CONCAT(%(year)s, '-12-31') AND docstatus = 1
+                GROUP BY employee
+            ) s2 ON s1.employee = s2.employee AND s1.from_date = s2.from_date AND s1.docstatus = 1
+        ) ssa ON ssa.employee = e.name
+        LEFT JOIN (
+            SELECT ss.employee, SUM(sd.amount) AS paid_amount
+            FROM `tabSalary Slip` ss
+            JOIN `tabSalary Detail` sd ON sd.parent = ss.name
+            WHERE sd.salary_component = 'Gratuity' AND ss.docstatus = 1
+              AND ss.posting_date BETWEEN CONCAT(%(year)s, '-01-01') AND CONCAT(%(year)s, '-12-31')
+            GROUP BY ss.employee
+        ) gp ON gp.employee = e.name
+        WHERE e.status IN ('Active', 'Left') AND ssa.base IS NOT NULL
+          AND (%(branch)s IS NULL OR %(branch)s = '' OR e.branch = %(branch)s)
+        GROUP BY e.name
+        ORDER BY e.name
+    """
+
+    return frappe.db.sql(query, {"year": year, "branch": branch}, as_dict=1)

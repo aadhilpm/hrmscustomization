@@ -1,0 +1,44 @@
+{
+ "add_total_row": 0,
+ "add_translate_data": 0,
+ "columns": [],
+ "creation": "2026-01-23 12:27:20.339562",
+ "disabled": 0,
+ "docstatus": 0,
+ "doctype": "Report",
+ "filters": [],
+ "idx": 0,
+ "is_standard": "Yes",
+ "letter_head": null,
+ "modified": "2026-01-23 12:29:44.958034",
+ "modified_by": "Administrator",
+ "module": "Hrmscustomization",
+ "name": "Gratuity Movement",
+ "owner": "Administrator",
+ "prepared_report": 0,
+ "query": "SELECT\r\n    e.name AS Employee,\r\n    e.employee_name AS `Employee Name`,\r\n    e.date_of_joining AS `Joining Date`,\r\n\r\n    ssa.base AS `Basic Salary`,\r\n\r\n    /* Opening Gratuity\r\n    ROUND(\r\n        IF(\r\n            e.date_of_joining >= CONCAT(%(year)s, '-01-01'),\r\n            0,\r\n            DATEDIFF(\r\n                CONCAT(%(year)s, '-01-01'),\r\n                e.date_of_joining\r\n            ) * (21.0 / 365.0) * (ssa.base / 30.0)\r\n        ),\r\n        2\r\n    ) AS `Opening Gratuity`, */\r\n    /* Accrued Gratuity During Year */\r\n    ROUND(\r\n        (\r\n            DATEDIFF(\r\n                CONCAT(%(year)s, '-12-31'),\r\n                GREATEST(\r\n                    e.date_of_joining,\r\n                    CONCAT(%(year)s, '-01-01')\r\n                )\r\n            ) + 1\r\n        ) * (21.0 / 365.0),\r\n        1\r\n    ) AS `Accrued Days`,\r\n    \r\n    /* Accrued Gratuity During Year */\r\n    ROUND(\r\n        (\r\n            DATEDIFF(\r\n                CONCAT(%(year)s, '-12-31'),\r\n                GREATEST(\r\n                    e.date_of_joining,\r\n                    CONCAT(%(year)s, '-01-01')\r\n                )\r\n            ) + 1\r\n        ) * (21.0 / 365.0) * (ssa.base / 30.0),\r\n        2\r\n    ) AS `Accrued Gratuity Amount`,\r\n\r\n    /* Gratuity Paid During Year */\r\n    ROUND(IFNULL(gp.paid_amount, 0), 2) AS `Paid Gratuity`,\r\n    /* Year End Gratuity Amount */\r\n    ROUND(\r\n        (\r\n            (\r\n                DATEDIFF(\r\n                    CONCAT(%(year)s, '-12-31'),\r\n                    GREATEST(\r\n                        e.date_of_joining,\r\n                        CONCAT(%(year)s, '-01-01')\r\n                    )\r\n                ) + 1\r\n            ) * (21.0 / 365.0) * (ssa.base / 30.0)\r\n        )\r\n        - IFNULL(gp.paid_amount, 0),\r\n        2\r\n    ) AS `Year End Gratuity Amount`\r\n\r\n    /* Closing Gratuity \r\n    ROUND(\r\n        (\r\n            IF(\r\n                e.date_of_joining >= CONCAT(%(year)s, '-01-01'),\r\n                0,\r\n                DATEDIFF(\r\n                    CONCAT(%(year)s, '-01-01'),\r\n                    e.date_of_joining\r\n                ) * (21.0 / 365.0) * (ssa.base / 30.0)\r\n            )\r\n            +\r\n            (\r\n                (\r\n                    DATEDIFF(\r\n                        CONCAT(%(year)s, '-12-31'),\r\n                        GREATEST(\r\n                            e.date_of_joining,\r\n                            CONCAT(%(year)s, '-01-01')\r\n                        )\r\n                    ) + 1\r\n                ) * (21.0 / 365.0) * (ssa.base / 30.0)\r\n            )\r\n            - IFNULL(gp.paid_amount, 0)\r\n        ),\r\n        2\r\n    ) AS closing_gratuity */\r\n\r\nFROM tabEmployee e\r\n\r\n/* Latest Salary Structure Assignment */\r\nLEFT JOIN (\r\n    SELECT\r\n        s1.employee,\r\n        s1.base\r\n    FROM `tabSalary Structure Assignment` s1\r\n    INNER JOIN (\r\n        SELECT\r\n            employee,\r\n            MAX(from_date) AS from_date\r\n        FROM `tabSalary Structure Assignment`\r\n        WHERE from_date <= CONCAT(%(year)s, '-12-31')\r\n          AND docstatus = 1\r\n        GROUP BY employee\r\n    ) s2\r\n        ON s1.employee = s2.employee\r\n       AND s1.from_date = s2.from_date\r\n       AND s1.docstatus = 1\r\n) ssa ON ssa.employee = e.name\r\n\r\n/* Gratuity Paid in Selected Year */\r\nLEFT JOIN (\r\n    SELECT\r\n        ss.employee,\r\n        SUM(sd.amount) AS paid_amount\r\n    FROM `tabSalary Slip` ss\r\n    JOIN `tabSalary Detail` sd\r\n        ON sd.parent = ss.name\r\n    WHERE sd.salary_component = 'Gratuity'\r\n      AND ss.docstatus = 1\r\n      AND ss.posting_date BETWEEN\r\n            CONCAT(%(year)s, '-01-01')\r\n        AND CONCAT(%(year)s, '-12-31')\r\n    GROUP BY ss.employee\r\n) gp ON gp.employee = e.name\r\n\r\nWHERE e.status IN ('Active', 'Left')\r\n  AND ssa.base IS NOT NULL\r\n  AND (\r\n        %(branch)s IS NULL\r\n        OR %(branch)s = ''\r\n        OR e.branch = %(branch)s\r\n      )\r\n\r\nGROUP BY e.name\r\nORDER BY e.name;\r\n",
+ "ref_doctype": "Employee",
+ "report_name": "Gratuity Movement",
+ "report_type": "Script Report",
+ "roles": [
+  {
+   "role": "HR User"
+  },
+  {
+   "role": "HR Manager"
+  },
+  {
+   "role": "Employee"
+  },
+  {
+   "role": "Employee Self Service"
+  },
+  {
+   "role": "Timeattendance"
+  },
+  {
+   "role": "Payroll Accounts"
+  }
+ ],
+ "timeout": 0
+}
