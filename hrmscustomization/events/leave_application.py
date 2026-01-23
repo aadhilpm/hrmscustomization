@@ -59,7 +59,7 @@ def get_employee_annual_leave(employee):
         taken = float(unpaid_row.leaves_taken or 0) if unpaid_row else 0
 
         # ✅ FINAL CLOSING FORMULA
-        closing = opening + allocated - taken
+        closing = allocated - taken
 
         leave_balances.append({
             "leave_type": "Annual Leave (Un Paid)",
