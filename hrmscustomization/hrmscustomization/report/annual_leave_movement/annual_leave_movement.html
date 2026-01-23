@@ -11,73 +11,68 @@
                 </div>
             </td>
         </tr>
+
         <tr>
             <td colspan="9">
                 <div class="report-header">
                     <h2 class="text-center">{%= __("Annual Leave Report") %}</h2>
                     <h4 class="text-center">{%= filters.year %}</h4>
-                    {% if (filters.branch) { %}
-                        <h5 class="text-center">
-                            {%= __("Branch: ") %} {%= filters.branch %}
-                        </h5>
-                    {% } %}
                 </div>
             </td>
         </tr>
 
-        <!-- Table Header Row (will repeat on every page) -->
         <tr>
-            <th>Sr</th>
-            <th>Employee ID</th>
-            <th>Employee Name</th>
-            <th>Joining Date</th>
-            <th>Allocated</th>
-            <th>Taken</th>
-            <th>Balance</th>
-            <th>Salary</th>
-            <th>Leave Value</th>
+            <th style="color: black; font-weight: 700;">Sr</th>
+            <th style="color: black; font-weight: 700;">Employee ID</th>
+            <th style="color: black; font-weight: 700;">Employee Name</th>
+            <th style="color: black; font-weight: 700;">Joining Date</th>
+            <th style="color: black; font-weight: 700;">Allocated</th>
+            <th style="color: black; font-weight: 700;">Taken</th>
+            <th style="color: black; font-weight: 700;">Balance</th>
+            <th style="color: black; font-weight: 700;">Leave Value</th>
+            <th style="color: black; font-weight: 700;">Salary</th>
         </tr>
     </thead>
 
     <tbody>
         {% 
-            var total_value = 0;
+            var total_salary = 0;
         %}
 
-        {% for(var i=0; i<data.length; i++) { %}
+        {% for (var i = 0; i < data.length; i++) { %}
         <tr>
-            <td>{%= i+1 %}</td>
+            <td>{%= i + 1 %}</td>
             <td>{%= data[i].employee %}</td>
             <td>{%= data[i].employee_name %}</td>
             <td>{%= data[i].joining_date %}</td>
             <td class="text-right">{%= data[i].allocated_days %}</td>
             <td class="text-right">{%= data[i].leave_taken %}</td>
             <td class="text-right">{%= data[i].year_end_leave_balance %}</td>
-            <td class="text-right">{%= format_currency(data[i].total_salary) %}</td>
             <td class="text-right">
                 {%= format_currency(data[i].year_end_leave_salary) %}
             </td>
+            <td class="text-right">{%= format_currency(data[i].total_salary) %}</td>
         </tr>
 
-        {% total_value += flt(data[i].year_end_leave_salary); %}
+        {% total_salary += flt(data[i].total_salary); %}
         {% } %}
     </tbody>
 
-    <!-- Grand Total Row -->
+    <!-- GRAND TOTAL (TOTAL SALARY ONLY) -->
     <tr style="font-weight:bold;background:#eee;">
-        <td colspan="8" class="text-right">{%= __("Grand Total") %}</td>
-        <td class="text-right">{%= format_currency(total_value) %}</td>
+        <td colspan="3">{%= __("Grand Total Salary") %}</td>
+        <td colspan="4"></td>
+        <td colspan="2" class="text-right">{%= format_currency(total_salary) %}</td>
     </tr>
 
-    <!-- Dummy tfoot row to reserve space for fixed footer (invisible) -->
     <tfoot style="display: table-footer-group;">
-        <tr style="visibility: collapse; height: 160px; border: none;">
-            <td colspan="9" style="border: none; height: 160px;">&nbsp;</td>
+        <tr style="visibility: collapse; height: 100px; border: none;">
+            <td colspan="9" style="border:none;height:100px;">&nbsp;</td>
         </tr>
     </tfoot>
 </table>
 
-<!-- PRINT FOOTER (FIXED at bottom of every page) -->
+<!-- PRINT FOOTER -->
 <div class="print-footer">
     {% if filters.branch == "SEG" %}
         <img src="/assets/hrmscustomization/images/footer_2.png" class="footer-img">
@@ -87,10 +82,14 @@
 </div>
 
 <style>
-/* ===================== PRINT / PDF ===================== */
 @media print {
     @page {
-        margin: 1.5cm 1cm 2cm 1cm; /* top right bottom left */
+        margin: 1.5cm 1cm 1.8cm 1cm;
+    }
+
+    body {
+        margin-bottom: 120px !important;
+        padding-bottom: 10px;
     }
 
     .print-footer {
@@ -100,56 +99,29 @@
         right: 0;
         width: 100%;
         text-align: center;
-        height: auto; /* let image decide height */
         z-index: 999;
     }
 
-    body {
-        margin-bottom: 180px !important; /* ← Increased to 180px — adjust if needed */
-        padding-bottom: 20px;
-    }
-
-    /* Prevent rows from breaking across pages badly */
-    table {
-        page-break-inside: auto;
-        width: 100%;
-    }
-
-    thead {
-        display: table-header-group;
-    }
-
-    tfoot {
-        display: table-footer-group;
-    }
-
-    tr {
-        page-break-inside: avoid;
-        page-break-after: auto;
-    }
-
-    /* Make sure last rows don't hide under footer */
-    tbody tr:last-child {
-        page-break-after: always;
-    }
+    thead { display: table-header-group; }
+    tfoot { display: table-footer-group; }
+    tr { page-break-inside: avoid; }
 }
 
-/* General styles */
-.table { font-size: 11px; border-collapse: collapse; }
-th { 
-    background: #f8f9fa; 
-    text-align: center; 
-    padding: 6px; 
+.table {
+    font-size: 11px;
+    border-collapse: collapse;
+}
+th, td {
+    padding: 6px;
     border: 1px solid #dee2e6;
 }
-td { 
-    padding: 6px; 
-    border: 1px solid #dee2e6;
+th {
+    background: #f8f9fa;
+    text-align: center;
 }
 .text-right { text-align: right; }
 .text-center { text-align: center; }
 
-/* Optional: Make images responsive */
 .header-img, .footer-img {
     max-width: 100%;
     height: auto;
