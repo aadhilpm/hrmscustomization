@@ -11,7 +11,7 @@ def get_employee_annual_leave(employee):
     Based on EMPLOYEE DATE OF JOINING
 
     - Opening, Allocated, Expired → from "Leave for Encashment (Days)"
-    - Leaves Taken → from "Annual Leave (Un Paid)"
+    - Leaves Taken → Annual Leave (Un Paid) + Extended Leave (Unpaid)
     - Closing → opening + allocated - taken
     - Display Name → Always "Annual Leave (Un Paid)"
     """
@@ -19,7 +19,7 @@ def get_employee_annual_leave(employee):
     if not employee:
         frappe.throw(_("Employee is required"))
 
-    # ✅ Get Employee Joining Date
+    # ✅ Employee Joining Date
     date_of_joining = frappe.db.get_value(
         "Employee",
         employee,
@@ -30,17 +30,17 @@ def get_employee_annual_leave(employee):
         frappe.throw(_("Employee Joining Date not found"))
 
     filters = Filters()
-    filters.from_date = date_of_joining   # ✅ JOINING DATE
+    filters.from_date = date_of_joining
     filters.to_date = nowdate()
-    filters.employee = employee           # ✅ SELECTED EMPLOYEE ONLY
+    filters.employee = employee
 
     report_data = get_data(filters) or []
 
     encashment_row = None
-    unpaid_row = None
+    annual_unpaid_row = None
+    extended_unpaid_row = None
 
     for row in report_data:
-        # ✅ Extra safety (sirf isi employee ka data)
         if row.employee != employee:
             continue
 
@@ -48,17 +48,24 @@ def get_employee_annual_leave(employee):
             encashment_row = row
 
         elif row.leave_type == "Annual Leave (Un Paid)":
-            unpaid_row = row
+            annual_unpaid_row = row
+
+        elif row.leave_type == "Extended Leave (Unpaid)":
+            extended_unpaid_row = row
 
     leave_balances = []
 
-    if encashment_row or unpaid_row:
+    if encashment_row or annual_unpaid_row or extended_unpaid_row:
         opening = float(encashment_row.opening_balance or 0) if encashment_row else 0
         allocated = float(encashment_row.leaves_allocated or 0) if encashment_row else 0
         expired = float(encashment_row.leaves_expired or 0) if encashment_row else 0
-        taken = float(unpaid_row.leaves_taken or 0) if unpaid_row else 0
 
-        # ✅ FINAL CLOSING FORMULA
+        taken_annual = float(annual_unpaid_row.leaves_taken or 0) if annual_unpaid_row else 0
+        taken_extended = float(extended_unpaid_row.leaves_taken or 0) if extended_unpaid_row else 0
+
+        # ✅ SUM OF BOTH LEAVES
+        taken = taken_annual + taken_extended
+
         closing = allocated - taken
 
         leave_balances.append({
