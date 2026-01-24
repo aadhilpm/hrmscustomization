@@ -50,7 +50,7 @@ def get_employee_annual_leave(employee):
         elif row.leave_type == "Annual Leave (Un Paid)":
             annual_unpaid_row = row
 
-        elif row.leave_type == "Extended Leave (Unpaid)":
+        elif row.leave_type == "Extended  leave (Unpaid)":
             extended_unpaid_row = row
 
     leave_balances = []
