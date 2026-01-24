@@ -1,7 +1,7 @@
 <table class="table table-bordered table-condensed">
     <thead>
         <tr>
-            <td colspan="9" style="border:none;padding-bottom:20px;">
+            <td colspan="10" style="border:none;padding-bottom:20px;">
                 <div class="report-header-content">
                     {% if filters.branch == "SEG" %}
                         <img src="/assets/hrmscustomization/images/header_2.png" class="header-img">
@@ -13,7 +13,7 @@
         </tr>
 
         <tr>
-            <td colspan="9">
+            <td colspan="10">
                 <div class="report-header">
                     <h2 class="text-center">{%= __("Annual Leave Report") %}</h2>
                     <h4 class="text-center">{%= filters.year %}</h4>
@@ -23,51 +23,58 @@
 
         <tr>
             <th style="color: black; font-weight: 700;">Sr</th>
-            <th style="color: black; font-weight: 700;">Employee ID</th>
+            <th style="color: black; font-weight: 700;">Employee</th>
             <th style="color: black; font-weight: 700;">Employee Name</th>
+            <th style="color: black; font-weight: 700;">Total Salary</th>
             <th style="color: black; font-weight: 700;">Joining Date</th>
-            <th style="color: black; font-weight: 700;">Allocated</th>
-            <th style="color: black; font-weight: 700;">Taken</th>
-            <th style="color: black; font-weight: 700;">Balance</th>
-            <th style="color: black; font-weight: 700;">Leave Value</th>
-            <th style="color: black; font-weight: 700;">Salary</th>
+            <th style="color: black; font-weight: 700;">Last Rejoining Date</th>
+            <th style="color: black; font-weight: 700;">Allocated Days</th>
+            <th style="color: black; font-weight: 700;">Leave Taken</th>
+            <th style="color: black; font-weight: 700;">Year End Balance</th>
+            <th style="color: black; font-weight: 700;">Net Allocated Amount</th>
         </tr>
     </thead>
 
     <tbody>
         {% 
             var total_salary = 0;
+            var total_net_amount = 0;
         %}
 
         {% for (var i = 0; i < data.length; i++) { %}
         <tr>
-            <td>{%= i + 1 %}</td>
+            <td class="text-center">{%= i + 1 %}</td>
             <td>{%= data[i].employee %}</td>
             <td>{%= data[i].employee_name %}</td>
+            <td class="text-right">{%= format_currency(data[i].total_salary) %}</td>
             <td>{%= data[i].joining_date %}</td>
+            <td>{%= data[i].last_rejoining_date %}</td>
             <td class="text-right">{%= data[i].allocated_days %}</td>
             <td class="text-right">{%= data[i].leave_taken %}</td>
-            <td class="text-right">{%= data[i].year_end_leave_balance %}</td>
+            <td class="text-right">{%= data[i].year_end_balance %}</td>
             <td class="text-right">
-                {%= format_currency(data[i].year_end_leave_salary) %}
+                {%= format_currency(data[i].net_allocated_amount) %}
             </td>
-            <td class="text-right">{%= format_currency(data[i].total_salary) %}</td>
         </tr>
 
-        {% total_salary += flt(data[i].total_salary); %}
+        {% 
+            total_salary += flt(data[i].total_salary);
+            total_net_amount += flt(data[i].net_allocated_amount);
+        %}
         {% } %}
     </tbody>
 
-    <!-- GRAND TOTAL (TOTAL SALARY ONLY) -->
+    <!-- GRAND TOTAL -->
     <tr style="font-weight:bold;background:#eee;">
-        <td colspan="3">{%= __("Grand Total Salary") %}</td>
-        <td colspan="4"></td>
-        <td colspan="2" class="text-right">{%= format_currency(total_salary) %}</td>
+        <td colspan="3">{%= __("Grand Total") %}</td>
+        <td class="text-right">{%= format_currency(total_salary) %}</td>
+        <td colspan="5"></td>
+        <td class="text-right">{%= format_currency(total_net_amount) %}</td>
     </tr>
 
     <tfoot style="display: table-footer-group;">
         <tr style="visibility: collapse; height: 100px; border: none;">
-            <td colspan="9" style="border:none;height:100px;">&nbsp;</td>
+            <td colspan="10" style="border:none;height:100px;">&nbsp;</td>
         </tr>
     </tfoot>
 </table>
@@ -118,6 +125,7 @@ th, td {
 th {
     background: #f8f9fa;
     text-align: center;
+    font-weight: 700;
 }
 .text-right { text-align: right; }
 .text-center { text-align: center; }

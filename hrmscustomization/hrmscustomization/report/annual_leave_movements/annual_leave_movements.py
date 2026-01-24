@@ -44,16 +44,6 @@ def get_columns():
             "width": 120,
         },
         {
-            "label": "Leave Type",
-            "fieldname": "leave_type",
-            "width": 150,
-        },
-        {
-            "label": "Year",
-            "fieldname": "year",
-            "width": 80,
-        },
-        {
             "label": "Last Rejoining Date",
             "fieldname": "last_rejoining_date",
             "fieldtype": "Date",
