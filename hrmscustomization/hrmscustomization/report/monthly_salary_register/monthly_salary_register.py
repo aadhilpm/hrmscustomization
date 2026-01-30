@@ -15,7 +15,14 @@ def execute(filters=None):
     if not salary_slips:
         return columns, data
 
+    totals = frappe._dict({
+        "net_salary_payment_days": 0.0
+    })
+
     for ss in salary_slips:
+
+        # ───────── PAYMENT DAYS (CAP AT 30) ─────────
+        payment_days = min(flt(ss.payment_days), 30)
 
         # ───────── SALARY STRUCTURE ASSIGNMENT ─────────
         ssa = frappe.db.get_value(
@@ -52,11 +59,10 @@ def execute(filters=None):
             SELECT COALESCE(SUM(amount), 0)
             FROM `tabSalary Detail`
             WHERE parent = %s
-            AND parenttype = 'Salary Slip'
-            AND parentfield = 'earnings'
-            AND LOWER(salary_component) LIKE %s
+              AND parenttype = 'Salary Slip'
+              AND parentfield = 'earnings'
+              AND LOWER(salary_component) LIKE %s
         """, (ss.name, "%leave%"))[0][0]
-
 
         leave_salary = flt(leave_salary)
 
@@ -87,19 +93,17 @@ def execute(filters=None):
             holiday_ot_salary
         )
 
+        # ───────── NET SALARY (BASED ON PAYMENT DAYS) ─────────
         net_salary_payment_days = flt(
-            (total_salary / 30) * flt(ss.payment_days)
+            (total_salary / 30) * payment_days
         ) if total_salary else 0
 
-        data.append({
+        row = {
             "salary_slip_id": ss.name,
             "employee": ss.employee,
             "employee_name": ss.employee_name,
-            "designation": ss.designation,
-            "department": ss.department,
-            "branch": ss.branch,
 
-            "payment_days": flt(ss.payment_days),
+            "payment_days": payment_days,  # 👈 capped at 30
             "leave_without_pay": flt(ss.leave_without_pay),
             "absent_days": flt(ss.absent_days),
 
@@ -117,9 +121,13 @@ def execute(filters=None):
 
             "total_deduction": flt(ss.total_deduction),
             "net_pay": flt(ss.net_pay),
-        })
+        }
 
-    return columns, data
+        data.append(row)
+
+        totals.net_salary_payment_days += net_salary_payment_days
+
+    return columns, data, {"totals": totals, "filters": filters}
 
 
 # ───────── COLUMNS ─────────
@@ -128,9 +136,6 @@ def get_columns():
         {"label": "Salary Slip", "fieldname": "salary_slip_id", "fieldtype": "Link", "options": "Salary Slip", "width": 140},
         {"label": "Employee", "fieldname": "employee", "fieldtype": "Link", "options": "Employee", "width": 120},
         {"label": "Employee Name", "fieldname": "employee_name", "width": 180},
-        {"label": "Department", "fieldname": "department", "fieldtype": "Link", "options": "Department", "width": 120},
-        {"label": "Designation", "fieldname": "designation", "fieldtype": "Link", "options": "Designation", "width": 120},
-        {"label": "Branch", "fieldname": "branch", "fieldtype": "Link", "options": "Branch", "width": 120},
 
         {"label": "Payment Days", "fieldname": "payment_days", "fieldtype": "Float", "precision": 1, "width": 100},
         {"label": "Leave Days", "fieldname": "leave_without_pay", "fieldtype": "Float", "precision": 1, "width": 100},
@@ -157,7 +162,6 @@ def get_columns():
 def get_salary_slips(filters):
     query = frappe.qb.from_(salary_slip).select(salary_slip.star)
 
-    # Docstatus
     if filters.get("docstatus") == "Draft":
         query = query.where(salary_slip.docstatus == 0)
     elif filters.get("docstatus") == "Submitted":

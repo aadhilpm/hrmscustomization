@@ -1,240 +1,161 @@
-<!DOCTYPE html>
-<html lang="en">
+<table class="table table-bordered table-condensed">
+    <thead>
+        <tr>
+            <td colspan="16" style="border:none;padding-bottom:20px;">
+                <div class="report-header-content">
+                    {% if filters.branch == "SEG" %}
+                    <img src="/assets/hrmscustomization/images/header_2.png" class="header-img">
+                    {% else %}
+                    <img src="/assets/hrmscustomization/images/header.png" class="header-img">
+                    {% endif %}
+                </div>
+            </td>
+        </tr>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Salary Register</title>
+        <tr>
+            <td colspan="16">
+                <div style="font-size: 1.3em; font-weight: bold; margin: 8px 0;">Salary Register</div>
+                <div style="margin-bottom: 10px;">
+                    Period: <strong>{{ filters.from_date }} to {{ filters.to_date }}</strong>
+                </div>
+            </td>
+        </tr>
 
-    <style>
-        /* General Body and Font Styling */
+        <tr>
+            <th style="color: black; font-weight: 700;">Employee</th>
+            <th style="color: black; font-weight: 700;">Employee Name</th>
+            <th style="color: black; font-weight: 700;">Payment Days</th>
+            <th style="color: black; font-weight: 700;">Leave Days</th>
+            <th style="color: black; font-weight: 700;">Absent Days</th>
+            <th style="color: black; font-weight: 700;">Basic</th>
+            <th style="color: black; font-weight: 700;">Allowances</th>
+            <th style="color: black; font-weight: 700;">Total Salary</th>
+            <th style="color: black; font-weight: 700;">Net Payment Salary</th>
+            <th style="color: black; font-weight: 700;">Leave Salary</th>
+            <th style="color: black; font-weight: 700;">Normal OT Hours</th>
+            <th style="color: black; font-weight: 700;">Normal OT Salary</th>
+            <th style="color: black; font-weight: 700;">Holiday OT Salary</th>
+            <th style="color: black; font-weight: 700;">Gross Pay</th>
+            <th style="color: black; font-weight: 700;">Total Deduction</th>
+            <th style="color: black; font-weight: 700;">Net Pay</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% total_net_salary_payment_days = 0 %}
+
+        {% for row in data %}
+        {% if row.employee_name %}
+        {% total_net_salary_payment_days += row.net_salary_payment_days %}
+        <tr>
+            <td>{{ row.employee }}</td>
+            <td>{{ row.employee_name }}</td>
+            <td>{{ frappe.format(row.payment_days, {"fieldtype":"Float","precision":2}, row) }}</td>
+            <td>{{ frappe.format(row.leave_without_pay, {"fieldtype":"Float","precision":2}, row) }}</td>
+            <td>{{ frappe.format(row.absent_days, {"fieldtype":"Float","precision":2}, row) }}</td>
+            <td>{{ frappe.format(row.basic, {"fieldtype":"Float","precision":2}, row) }}</td>
+            <td>{{ frappe.format(row.allowances, {"fieldtype":"Float","precision":2}, row) }}</td>
+            <td>{{ frappe.format(row.total_salary, {"fieldtype":"Float","precision":2}, row) }}</td>
+
+            <!-- Net Payment Salary -->
+            <td>{{ frappe.format(row.net_salary_payment_days, {"fieldtype":"Currency","precision":2}) }}</td>
+
+            <td>{{ frappe.format(row.leave_salary, {"fieldtype":"Float","precision":2}, row) }}</td>
+            <td>{{ frappe.format(row.normal_ot_hours, {"fieldtype":"Float","precision":2}, row) }}</td>
+            <td>{{ frappe.format(row.normal_ot_salary, {"fieldtype":"Currency","precision":2}) }}</td>
+            <td>{{ frappe.format(row.holiday_ot_salary, {"fieldtype":"Currency","precision":2}) }}</td>
+            <td>{{ frappe.format(row.gross_pay, {"fieldtype":"Currency","precision":2}) }}</td>
+            <td>{{ frappe.format(row.total_deduction, {"fieldtype":"Currency","precision":2}) }}</td>
+            <td>{{ frappe.format(row.net_pay, {"fieldtype":"Currency","precision":2}) }}</td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+        <!-- Total row - only for Net Payment Salary -->
+        <tr style="font-weight: bold; background: #f1f3f5;">
+            <td colspan="7" style="border-right: none;">
+                Total Net Payment Salary:
+            </td>
+            <td colspan="2" style="text-align: right; border-left: none;">
+                {{ frappe.format(total_net_salary_payment_days, {"fieldtype":"Currency","precision":2}) }}
+            </td>
+            <td colspan="7" style="border-left: none;"></td>
+        </tr>
+    </tbody>
+
+    <tfoot style="display: table-footer-group;">
+
+        <!-- Spacer for print layout -->
+        <tr style="visibility: collapse; height: 100px; border: none;">
+            <td colspan="16" style="border:none; height:100px;">&nbsp;</td>
+        </tr>
+    </tfoot>
+</table>
+
+<!-- PRINT FOOTER -->
+<div class="print-footer">
+    {% if filters.branch == "SEG" %}
+    <img src="/assets/hrmscustomization/images/footer_2.png" class="footer-img">
+    {% else %}
+    <img src="/assets/hrmscustomization/images/footer.png" class="footer-img">
+    {% endif %}
+</div>
+
+<style>
+    @media print {
+        @page {
+            margin: 1.5cm 1cm 1.8cm 1cm;
+        }
+
         body {
-            font-family: Arial, Helvetica, sans-serif;
-            margin: 15mm 10mm;
-            color: #333;
-            font-size: 9pt;
+            margin-bottom: 120px !important;
+            padding-bottom: 10px;
         }
 
-        /* Table Styling */
-        .salary-table {
+        .print-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
             width: 100%;
-            max-width: 100%;
-            table-layout: auto;
-            border-collapse: collapse;
-            font-size: 8.5pt;
-            margin: 15px 0;
-        }
-
-        .salary-table th,
-        .salary-table td {
-            border: 1px solid #bbb;
-            padding: 5px 6px;
-            text-align: right;
-            vertical-align: middle;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        /* Left-align text columns (Employee, Employee Name, Designation) */
-        .salary-table td:nth-child(1),
-        .salary-table td:nth-child(2),
-        .salary-table td:nth-child(3) {
-            text-align: left;
-            white-space: normal;
-            word-break: break-word;
-        }
-
-        .salary-table th {
-            background-color: #f5f5f5;
-            font-weight: bold;
             text-align: center;
-            white-space: normal;
-            line-height: 1.2;
+            z-index: 999;
         }
 
-        .total-row {
-            font-weight: bold;
-            background-color: #e3f2fd;
+        thead {
+            display: table-header-group;
         }
 
-        /* Column Width Adjustments */
-        .salary-table th:nth-child(2),
-        .salary-table td:nth-child(2) {
-            min-width: 140px;
+        tfoot {
+            display: table-footer-group;
         }
 
-        /* Employee Name */
-        .salary-table th:nth-child(3),
-        .salary-table td:nth-child(3) {
-            min-width: 110px;
+        tr {
+            page-break-inside: avoid;
         }
+    }
 
-        /* Designation */
-        .salary-table th:nth-child(1),
-        .salary-table td:nth-child(1) {
-            min-width: 80px;
-        }
+    .table {
+        font-size: 11px;
+        border-collapse: collapse;
+        width: 100%;
+    }
 
-        /* Code */
-        .salary-table th:nth-child(15),
-        .salary-table td:nth-child(15) {
-            min-width: 90px;
-        }
+    th,
+    td {
+        padding: 6px;
+        border: 1px solid #dee2e6;
+    }
 
-        /* Gross Pay */
-        .salary-table th:nth-child(17),
-        .salary-table td:nth-child(17) {
-            min-width: 90px;
-        }
+    th {
+        background: #f8f9fa;
+        text-align: center;
+    }
 
-        /* Net Pay */
-
-        /* Header and Footer Image Styling */
-        .header-img,
-        .footer-img {
-            max-width: 100%;
-            height: auto;
-            display: block;
-            margin: 0 auto 10px;
-        }
-
-        /* ===== PRINT OPTIMIZATIONS (Crucial for Repeating Header/Footer) ===== */
-        @media print {
-            body {
-                margin: 10mm;
-                font-size: 8pt;
-            }
-
-            .salary-table {
-                font-size: 7.8pt;
-                page-break-inside: auto;
-            }
-
-            .salary-table tr {
-                page-break-inside: avoid;
-                page-break-before: auto;
-            }
-
-            .salary-table th,
-            .salary-table td {
-                padding: 4px 5px;
-            }
-
-            /* Force landscape if too wide (optional – remove if you prefer portrait) */
-            @page {
-                size: A4 landscape;
-                margin: 12mm;
-            }
-
-            /* These two rules ensure the header and footer repeat on every page */
-            thead {
-                display: table-header-group;
-            }
-
-            tfoot {
-                display: table-footer-group;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-    <table class="salary-table">
-        <thead>
-            <!-- Row 1: Header Image and Report Title (This will repeat on every page) -->
-            <tr>
-                <!-- Colspan must match the total number of columns (17) -->
-                <td colspan="19" style="border: none; padding: 0 0 15px 0; text-align: center;">
-                    <!-- Conditional Header Image based on filter -->
-                    {% if filters.branch == "SEG" %}
-                    <img src="/assets/hrmscustomization/images/header_2.png" class="header-img" alt="Company Header">
-                    {% else %}
-                    <img src="/assets/hrmscustomization/images/header.png" class="header-img" alt="Company Header">
-                    {% endif %}
-
-                    <div style="font-size: 1.3em; font-weight: bold; margin: 8px 0;">Salary Register</div>
-                    <div style="margin-bottom: 10px;">
-                        Period: <strong>{{ filters.from_date }} to {{ filters.to_date }}</strong>
-                    </div>
-                </td>
-            </tr>
-
-            <tr>
-                <th>Employee</th>
-                <th>Employee Name</th>
-                <th>Department</th>
-                <th>Designation</th>
-                <th>Branch</th>
-                <th>Payment Days</th>
-                <th>Leave Days</th>
-                <th>Absent Days</th>
-                <th>Basic</th>
-                <th>Allowances</th>
-                <th>Total Salary</th>
-                <th>Net Salary Payment</th>
-                <th>Leave Salary</th>
-                <th>Normal OT Hours</th>
-                <th>Normal OT Salary</th>
-                <th>Holiday OT Salary</th>
-                <th>Gross Pay</th>
-                <th>Total Deduction</th>
-                <th>Net Pay</th>
-            </tr>
-
-        </thead>
-
-        <tbody>
-            {% for row in data %}
-            {% if row.employee_name %}
-            <tr class="{% if row.employee_name == '<strong>TOTAL</strong>' %}total-row{% endif %}">
-                <td>{{ row.employee }}</td>
-                <td>{{ row.employee_name }}</td>
-                <td>{{ row.department }}</td>
-                <td>{{ row.designation }}</td>
-                <td>{{ row.branch }}</td>
-
-                <td>{{ frappe.format(row.payment_days, {"fieldtype":"Float","precision":2}, row) }}</td>
-                <td>{{ frappe.format(row.leave_without_pay, {"fieldtype":"Float","precision":2}, row) }}</td>
-                <td>{{ frappe.format(row.absent_days, {"fieldtype":"Float","precision":2}, row) }}</td>
-
-                <td>{{ frappe.format(row.basic, {"fieldtype":"Float","precision":2}, row) }}</td>
-                <td>{{ frappe.format(row.allowances, {"fieldtype":"Float","precision":2}, row) }}</td>
-                <td>{{ frappe.format(row.total_salary, {"fieldtype":"Float","precision":2}, row) }}</td>
-                <td>{{ frappe.format(row.net_salary_payment_days, {"fieldtype":"Float","precision":2}, row) }}</td>
-                <td>{{ frappe.format(row.leave_salary, {"fieldtype":"Float","precision":2}, row) }}</td>
-
-                <td>{{ frappe.format(row.normal_ot_hours, {"fieldtype":"Float","precision":2}, row) }}</td>
-                <td>{{ frappe.format(row.normal_ot_salary, {"fieldtype":"Float","precision":2}, row) }}</td>
-                <td>{{ frappe.format(row.holiday_ot_salary, {"fieldtype":"Float","precision":2}, row) }}</td>
-
-                <td>{{ frappe.format(row.gross_pay, {"fieldtype":"Float","precision":2}, row) }}</td>
-
-                <td>{{ frappe.format(row.total_deduction, {"fieldtype":"Float","precision":2}, row) }}</td>
-                <td>{{ frappe.format(row.net_pay, {"fieldtype":"Float","precision":2}, row) }}</td>
-
-            </tr>
-            {% endif %}
-            {% endfor %}
-        </tbody>
-
-        <tfoot>
-            <!-- Footer Image (This will repeat on every page at the bottom) -->
-            <tr>
-                <!-- Colspan must match the total number of columns (17) -->
-                <td colspan="19" style="border: none; padding: 25px 0 0 0; text-align: center;">
-                    <!-- Conditional Footer Image based on filter -->
-                    {% if filters.branch == "SEG" %}
-                    <img src="/assets/hrmscustomization/images/footer_2.png" class="footer-img" alt="Company Footer">
-                    {% else %}
-                    <img src="/assets/hrmscustomization/images/footer.png" class="footer-img" alt="Company Footer">
-                    {% endif %}
-                </td>
-            </tr>
-        </tfoot>
-    </table>
-
-</body>
-
-</html>
+    .header-img,
+    .footer-img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+    }
+</style>
