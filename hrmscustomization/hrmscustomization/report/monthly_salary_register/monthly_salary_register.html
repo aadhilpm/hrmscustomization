@@ -42,11 +42,15 @@
     </thead>
 
     <tbody>
-        {% total_net_salary_payment_days = 0 %}
+        {% total_net_salary_payment_days = 0,
+           total_net_pay = 0 
+        %}
 
         {% for row in data %}
         {% if row.employee_name %}
-        {% total_net_salary_payment_days += row.net_salary_payment_days %}
+        {% total_net_salary_payment_days += row.net_salary_payment_days,
+              total_net_pay += row.net_pay
+        %}
         <tr>
             <td>{{ row.employee }}</td>
             <td>{{ row.employee_name }}</td>
@@ -73,12 +77,15 @@
         <!-- Total row - only for Net Payment Salary -->
         <tr style="font-weight: bold; background: #f1f3f5;">
             <td colspan="7" style="border-right: none;">
-                Total Net Payment Salary:
+                Grand Total:
             </td>
             <td colspan="2" style="text-align: right; border-left: none;">
                 {{ frappe.format(total_net_salary_payment_days, {"fieldtype":"Currency","precision":2}) }}
             </td>
-            <td colspan="7" style="border-left: none;"></td>
+            <td colspan="5" style="border-left: none;"></td>
+            <td colspan="2" style="border-left: none;">
+                {{ frappe.format(total_net_pay, {"fieldtype":"Currency","precision":2}) }}
+            </td>
         </tr>
     </tbody>
 
