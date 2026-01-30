@@ -146,7 +146,7 @@
             <!-- Row 1: Header Image and Report Title (This will repeat on every page) -->
             <tr>
                 <!-- Colspan must match the total number of columns (17) -->
-                <td colspan="16" style="border: none; padding: 0 0 15px 0; text-align: center;">
+                <td colspan="19" style="border: none; padding: 0 0 15px 0; text-align: center;">
                     <!-- Conditional Header Image based on filter -->
                     {% if filters.branch == "SEG" %}
                     <img src="/assets/hrmscustomization/images/header_2.png" class="header-img" alt="Company Header">
@@ -161,17 +161,19 @@
                 </td>
             </tr>
 
-            <!-- Row 2: Column Headers (This will also repeat on every page) -->
             <tr>
                 <th>Employee</th>
                 <th>Employee Name</th>
+                <th>Department</th>
                 <th>Designation</th>
+                <th>Branch</th>
                 <th>Payment Days</th>
                 <th>Leave Days</th>
                 <th>Absent Days</th>
                 <th>Basic</th>
                 <th>Allowances</th>
                 <th>Total Salary</th>
+                <th>Net Salary Payment</th>
                 <th>Leave Salary</th>
                 <th>Normal OT Hours</th>
                 <th>Normal OT Salary</th>
@@ -180,6 +182,7 @@
                 <th>Total Deduction</th>
                 <th>Net Pay</th>
             </tr>
+
         </thead>
 
         <tbody>
@@ -188,20 +191,28 @@
             <tr class="{% if row.employee_name == '<strong>TOTAL</strong>' %}total-row{% endif %}">
                 <td>{{ row.employee }}</td>
                 <td>{{ row.employee_name }}</td>
+                <td>{{ row.department }}</td>
                 <td>{{ row.designation }}</td>
-                <td>{{ frappe.format(row.payment_days, {"fieldtype":"Float", "precision": 2}, row) }}</td>
-                <td>{{ frappe.format(row.leave_without_pay, {"fieldtype":"Float", "precision": 2}, row) }}</td>
-                <td>{{ frappe.format(row.absent_days, {"fieldtype":"Float", "precision": 2}, row) }}</td>
-                <td>{{ frappe.format(row.basic, {"fieldtype":"Float", "precision": 2}, row) }}</td>
-                <td>{{ frappe.format(row.allowances, {"fieldtype":"Float", "precision": 2}, row) }}</td>
-                <td>{{ frappe.format(row.total_salary, {"fieldtype":"Float", "precision": 2}, row) }}</td>
-                <td>{{ frappe.format(row.leave_salary, {"fieldtype":"Float", "precision": 2}, row) }}</td>
-                <td>{{ frappe.format(row.normal_ot_hours, {"fieldtype":"Float", "precision": 2}, row) }}</td>
-                <td>{{ frappe.format(row.normal_ot_salary, {"fieldtype":"Float", "precision": 2}, row) }}</td>
-                <td>{{ frappe.format(row.holiday_ot_salary, {"fieldtype":"Float", "precision": 2}, row) }}</td>
-                <td>{{ frappe.format(row.gross_pay, {"fieldtype":"Float", "precision": 2}, row) }}</td>
-                <td>{{ frappe.format(row.total_deduction, {"fieldtype":"Float", "precision": 2}, row) }}</td>
-                <td>{{ frappe.format(row.net_pay, {"fieldtype":"Float", "precision": 2}, row) }}</td>
+                <td>{{ row.branch }}</td>
+
+                <td>{{ frappe.format(row.payment_days, {"fieldtype":"Float","precision":2}, row) }}</td>
+                <td>{{ frappe.format(row.leave_without_pay, {"fieldtype":"Float","precision":2}, row) }}</td>
+                <td>{{ frappe.format(row.absent_days, {"fieldtype":"Float","precision":2}, row) }}</td>
+
+                <td>{{ frappe.format(row.basic, {"fieldtype":"Float","precision":2}, row) }}</td>
+                <td>{{ frappe.format(row.allowances, {"fieldtype":"Float","precision":2}, row) }}</td>
+                <td>{{ frappe.format(row.total_salary, {"fieldtype":"Float","precision":2}, row) }}</td>
+                <td>{{ frappe.format(row.net_salary_payment_days, {"fieldtype":"Float","precision":2}, row) }}</td>
+                <td>{{ frappe.format(row.leave_salary, {"fieldtype":"Float","precision":2}, row) }}</td>
+
+                <td>{{ frappe.format(row.normal_ot_hours, {"fieldtype":"Float","precision":2}, row) }}</td>
+                <td>{{ frappe.format(row.normal_ot_salary, {"fieldtype":"Float","precision":2}, row) }}</td>
+                <td>{{ frappe.format(row.holiday_ot_salary, {"fieldtype":"Float","precision":2}, row) }}</td>
+
+                <td>{{ frappe.format(row.gross_pay, {"fieldtype":"Float","precision":2}, row) }}</td>
+
+                <td>{{ frappe.format(row.total_deduction, {"fieldtype":"Float","precision":2}, row) }}</td>
+                <td>{{ frappe.format(row.net_pay, {"fieldtype":"Float","precision":2}, row) }}</td>
 
             </tr>
             {% endif %}
@@ -212,7 +223,7 @@
             <!-- Footer Image (This will repeat on every page at the bottom) -->
             <tr>
                 <!-- Colspan must match the total number of columns (17) -->
-                <td colspan="16" style="border: none; padding: 25px 0 0 0; text-align: center;">
+                <td colspan="19" style="border: none; padding: 25px 0 0 0; text-align: center;">
                     <!-- Conditional Footer Image based on filter -->
                     {% if filters.branch == "SEG" %}
                     <img src="/assets/hrmscustomization/images/footer_2.png" class="footer-img" alt="Company Footer">
