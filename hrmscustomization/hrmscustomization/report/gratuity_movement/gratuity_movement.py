@@ -86,7 +86,7 @@ def get_data(filters):
         ) gp ON gp.employee = e.name
 
         WHERE
-            e.status IN ('Active', 'Left')
+            e.status = 'Active'
             AND ssa.base IS NOT NULL
             AND (
                 %(branch)s IS NULL
