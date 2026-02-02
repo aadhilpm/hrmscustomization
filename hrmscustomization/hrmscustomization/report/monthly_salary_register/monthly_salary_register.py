@@ -86,17 +86,18 @@ def execute(filters=None):
 
         normal_ot_salary = flt(ot["normal_ot"] * hourly_rate * 1.25)
         holiday_ot_salary = flt(ot["holiday_ot"] * hourly_rate * 1.5)
-
-        gross_pay = flt(
-            total_salary +
-            normal_ot_salary +
-            holiday_ot_salary
-        )
-
-        # ───────── NET SALARY (BASED ON PAYMENT DAYS) ─────────
         net_salary_payment_days = flt(
             (total_salary / 30) * payment_days
         ) if total_salary else 0
+
+        gross_pay = flt(
+            net_salary_payment_days +
+            normal_ot_salary +
+            holiday_ot_salary +
+            leave_salary
+        )
+
+        # ───────── NET SALARY (BASED ON PAYMENT DAYS) ─────────
 
         row = {
             "salary_slip_id": ss.name,
