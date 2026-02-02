@@ -2,6 +2,7 @@ import frappe
 from frappe.utils import flt
 
 salary_slip = frappe.qb.DocType("Salary Slip")
+employee = frappe.qb.DocType("Employee")
 
 
 def execute(filters=None):
@@ -86,6 +87,7 @@ def execute(filters=None):
 
         normal_ot_salary = flt(ot["normal_ot"] * hourly_rate * 1.25)
         holiday_ot_salary = flt(ot["holiday_ot"] * hourly_rate * 1.5)
+
         net_salary_payment_days = flt(
             (total_salary / 30) * payment_days
         ) if total_salary else 0
@@ -97,14 +99,12 @@ def execute(filters=None):
             leave_salary
         )
 
-        # ───────── NET SALARY (BASED ON PAYMENT DAYS) ─────────
-
         row = {
             "salary_slip_id": ss.name,
             "employee": ss.employee,
             "employee_name": ss.employee_name,
 
-            "payment_days": payment_days,  # 👈 capped at 30
+            "payment_days": payment_days,
             "leave_without_pay": flt(ss.leave_without_pay),
             "absent_days": flt(ss.absent_days),
 
@@ -125,7 +125,6 @@ def execute(filters=None):
         }
 
         data.append(row)
-
         totals.net_salary_payment_days += net_salary_payment_days
 
     return columns, data, {"totals": totals, "filters": filters}
@@ -161,7 +160,12 @@ def get_columns():
 
 # ───────── QUERY ─────────
 def get_salary_slips(filters):
-    query = frappe.qb.from_(salary_slip).select(salary_slip.star)
+    query = (
+        frappe.qb.from_(salary_slip)
+        .join(employee)
+        .on(salary_slip.employee == employee.name)
+        .select(salary_slip.star)
+    )
 
     if filters.get("docstatus") == "Draft":
         query = query.where(salary_slip.docstatus == 0)
@@ -190,5 +194,9 @@ def get_salary_slips(filters):
 
     if filters.get("branch"):
         query = query.where(salary_slip.branch == filters["branch"])
+
+    # ✅ SALARY MODE FILTER (FROM EMPLOYEE)
+    if filters.get("salary_mode"):
+        query = query.where(employee.salary_mode == filters["salary_mode"])
 
     return query.run(as_dict=True)

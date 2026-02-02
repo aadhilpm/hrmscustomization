@@ -12,14 +12,27 @@
             </td>
         </tr>
 
-        <tr>
-            <td colspan="16">
-                <div style="font-size: 1.3em; font-weight: bold; margin: 8px 0;">Salary Register</div>
-                <div style="margin-bottom: 10px;">
-                    Period: <strong>{{ filters.from_date }} to {{ filters.to_date }}</strong>
-                </div>
-            </td>
-        </tr>
+<tr>
+    <td colspan="16" style="text-align: center;">
+        <div style="font-size: 2em; font-weight: bold; margin: 8px 0;">
+            Salary Register
+        </div>
+
+        <div style="margin-bottom: 6px;">
+            Period:
+            <strong>{{ filters.from_date }} to {{ filters.to_date }}</strong>
+        </div>
+
+        {% if filters.salary_mode %}
+        <div style="margin-bottom: 10px;">
+            Salary Mode:
+            <strong>{{ filters.salary_mode }}</strong>
+        </div>
+        {% endif %}
+    </td>
+</tr>
+
+
 
         <tr>
             <th style="color: black; font-weight: 700;">Employee</th>

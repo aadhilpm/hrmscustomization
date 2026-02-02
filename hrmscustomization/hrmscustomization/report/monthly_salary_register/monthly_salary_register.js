@@ -79,5 +79,13 @@ frappe.query_reports["Monthly Salary Register"] = {
 			options: "Branch",
 			width: "100px",
 		},
+		// ✅ NEW FILTER
+		{
+			fieldname: "salary_mode",
+			label: __("Salary Mode"),
+			fieldtype: "Select",
+			options: ["", "Cash", "Bank", "Cheque"],
+			width: "120px",
+		},
 	],
 };
