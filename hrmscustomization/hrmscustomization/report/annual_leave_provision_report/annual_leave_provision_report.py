@@ -73,7 +73,7 @@ def get_data(filters: Filters) -> list:
         new_allocation = 0
 
         for leave_type in leave_types:
-            if leave_type != "Annual Leave":
+            if leave_type != "Leave for Encashment (Days)":
                 continue
 
             if consolidate_leave_types:
@@ -96,7 +96,7 @@ def get_data(filters: Filters) -> list:
             "Leave Allocation",
             filters={
                 "employee": employee.name,
-                "leave_type": "Annual Leave",
+                "leave_type": "Leave for Encashment (Days)",
                 "docstatus": 1
             },
             fields=["to_date", "new_leaves_allocated"],
@@ -113,7 +113,7 @@ def get_data(filters: Filters) -> list:
         closing_balance_amount = closing_balance * amount_per_day if closing_balance else 0
 
         data.append({
-            "leave_type": "Annual Leave",
+            "leave_type": "Leave for Encashment (Days)",
             "employee": employee.name,
             "employee_name": employee.employee_name,
             "accural_basis": accural_basis,
