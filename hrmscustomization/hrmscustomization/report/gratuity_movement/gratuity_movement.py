@@ -34,10 +34,17 @@ def get_data(filters):
 
             # Accrued Days ke liye ye lines replace karein:
             ROUND(
-                (DATEDIFF(CONCAT(%(year)s, '-12-31'), GREATEST(e.date_of_joining, CONCAT(%(year)s, '-01-01'))) + 1) 
-                * (21.0 / 365.0),
-                2 -- Yahan '1' ki jagah '2' karein taake 2.13 nazar aaye
-            ) AS `Accrued Days`,
+                (
+                    CASE 
+                        WHEN TIMESTAMPDIFF(YEAR, e.date_of_joining, CONCAT(%(year)s, '-12-31')) < 5 
+                        THEN 21
+                        ELSE 30
+                    END
+                    *
+                    TIMESTAMPDIFF(YEAR, e.date_of_joining, CONCAT(%(year)s, '-12-31'))
+                ),
+            2) AS `Accrued Days`,
+
 
             # Accrued Gratuity Amount ke liye bhi formula match karein:
             ROUND(
