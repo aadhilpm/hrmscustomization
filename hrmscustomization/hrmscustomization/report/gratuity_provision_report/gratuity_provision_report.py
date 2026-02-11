@@ -5,18 +5,18 @@ def execute(filters=None):
     if not filters:
         filters = {}
 
-    data = get_data(filters)
-
     columns = [
         {"label": "Employee", "fieldname": "Employee", "fieldtype": "Data", "width": 130},
         {"label": "Employee Name", "fieldname": "Employee Name", "fieldtype": "Data", "width": 300},
         {"label": "Joining Date", "fieldname": "Joining Date", "fieldtype": "Date", "width": 120},
         {"label": "Basic Salary", "fieldname": "Basic Salary", "fieldtype": "Currency", "width": 120},
         {"label": "Accrued Days", "fieldname": "Accrued Days", "fieldtype": "Float", "width": 120},
-        {"label": "Accrued Gratuity Amount", "fieldname": "Accrued Gratuity Amount", "fieldtype": "Currency", "width": 130},
-        {"label": "Paid Gratuity", "fieldname": "Paid Gratuity", "fieldtype": "Currency", "width": 120},
-        {"label": "Year End Gratuity Amount", "fieldname": "Year End Gratuity Amount", "fieldtype": "Currency", "width": 130},
+        {"label": "Accrued Gratuity Amount", "fieldname": "Accrued Gratuity Amount", "fieldtype": "Currency", "width": 150},
+        {"label": "Paid Gratuity", "fieldname": "Paid Gratuity", "fieldtype": "Currency", "width": 130},
+        {"label": "Year End Gratuity Amount", "fieldname": "Year End Gratuity Amount", "fieldtype": "Currency", "width": 170},
     ]
+
+    data = get_data(filters)
 
     return columns, data
 
@@ -37,13 +37,16 @@ def get_data(filters):
             e.date_of_joining AS `Joining Date`,
             ssa.base AS `Basic Salary`,
 
-            -- Accrued Days Logic
-            CASE 
-                WHEN TIMESTAMPDIFF(YEAR, e.date_of_joining, %(to_date)s) < 5 THEN 21
-                ELSE 30
+            -- CUMULATIVE ACCRUED DAYS LOGIC
+            CASE
+                WHEN TIMESTAMPDIFF(YEAR, e.date_of_joining, %(to_date)s) <= 5 THEN
+                    TIMESTAMPDIFF(YEAR, e.date_of_joining, %(to_date)s) * 21
+                ELSE
+                    (5 * 21) +
+                    ((TIMESTAMPDIFF(YEAR, e.date_of_joining, %(to_date)s) - 5) * 30)
             END AS `Accrued Days`,
 
-            -- Accrued Gratuity Amount
+            -- Accrued Gratuity Amount (still 21 rule yearly basis)
             ROUND(
                 (DATEDIFF(%(to_date)s, GREATEST(e.date_of_joining, %(from_date)s)) + 1)
                 * (21.0 / 365.0) * (ssa.base / 30.0),
@@ -91,7 +94,7 @@ def get_data(filters):
         WHERE
             e.status = 'Active'
             AND ssa.base IS NOT NULL
-            AND e.date_of_joining BETWEEN %(from_date)s AND %(to_date)s
+            AND e.date_of_joining <= %(to_date)s
             {branch_filter}
 
         ORDER BY e.name
