@@ -33,42 +33,53 @@ def get_data(filters):
             ssa.base AS `Basic Salary`,
 
             ROUND(
-                CASE
 
-                    -- ✅ If 5-year completion falls inside selected year → split formula
-                    WHEN YEAR(DATE_ADD(e.date_of_joining, INTERVAL 5 YEAR)) = %(year)s
-                    THEN
+            CASE
+
+                WHEN YEAR(e.date_of_joining) = %(year)s
+                THEN
+                    (
+                        (DATEDIFF(CONCAT(%(year)s, '-12-31'), e.date_of_joining) + 1)
+                        * (21.0 / 365.0)
+                    )
+
+                -- ✅ 2) If employee completes 5 years inside filter year (split case)
+                WHEN YEAR(DATE_ADD(e.date_of_joining, INTERVAL 5 YEAR)) = %(year)s
+                THEN
+                    (
+                        -- Before completing 5 years → 21 rule
                         (
-                            -- Before completing 5 years (21 rule)
                             DATEDIFF(
                                 DATE_ADD(e.date_of_joining, INTERVAL 5 YEAR),
                                 CONCAT(%(year)s, '-01-01')
-                            ) * (21.0 / 365.0)
+                            )
+                            * (21.0 / 365.0)
+                        )
 
-                            +
+                        +
 
-                            -- After completing 5 years (30 rule)
+                        -- After completing 5 years → 30 rule
+                        (
                             DATEDIFF(
                                 CONCAT(%(year)s, '-12-31'),
                                 DATE_ADD(e.date_of_joining, INTERVAL 5 YEAR)
-                            ) * (30.0 / 365.0)
+                            )
+                            * (30.0 / 365.0)
                         )
+                    )
 
-                    -- ✅ Less than 5 years till year end
-                    WHEN TIMESTAMPDIFF(YEAR, e.date_of_joining, CONCAT(%(year)s, '-12-31')) < 5
-                    THEN 21
+                -- ✅ 3) Less than 5 years till year end
+                WHEN TIMESTAMPDIFF(YEAR, e.date_of_joining, CONCAT(%(year)s, '-12-31')) < 5
+                THEN
+                    21
 
-                    -- ✅ More than 5 years
-                    ELSE 30
+                -- ✅ 4) More than 5 years
+                ELSE
+                    30
 
-                END,
-            2
-            ) AS `Accrued Days`,
+            END
 
-
-
-
-
+            , 2) AS `Accrued Days`,
 
             # Accrued Gratuity Amount ke liye bhi formula match karein:
             ROUND(
