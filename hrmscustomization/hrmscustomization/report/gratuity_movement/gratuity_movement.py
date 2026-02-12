@@ -32,18 +32,42 @@ def get_data(filters):
             e.date_of_joining AS `Joining Date`,
             ssa.base AS `Basic Salary`,
 
-            # Accrued Days ke liye ye lines replace karein:
             ROUND(
-                (
-                    CASE 
-                        WHEN TIMESTAMPDIFF(YEAR, e.date_of_joining, CONCAT(%(year)s, '-12-31')) < 5 
-                        THEN 21
-                        ELSE 30
-                    END
-                    *
-                    TIMESTAMPDIFF(YEAR, e.date_of_joining, CONCAT(%(year)s, '-12-31'))
-                ),
-            2) AS `Accrued Days`,
+                CASE
+
+                    -- ✅ If 5-year completion falls inside selected year → split formula
+                    WHEN YEAR(DATE_ADD(e.date_of_joining, INTERVAL 5 YEAR)) = %(year)s
+                    THEN
+                        (
+                            -- Before completing 5 years (21 rule)
+                            DATEDIFF(
+                                DATE_ADD(e.date_of_joining, INTERVAL 5 YEAR),
+                                CONCAT(%(year)s, '-01-01')
+                            ) * (21.0 / 365.0)
+
+                            +
+
+                            -- After completing 5 years (30 rule)
+                            DATEDIFF(
+                                CONCAT(%(year)s, '-12-31'),
+                                DATE_ADD(e.date_of_joining, INTERVAL 5 YEAR)
+                            ) * (30.0 / 365.0)
+                        )
+
+                    -- ✅ Less than 5 years till year end
+                    WHEN TIMESTAMPDIFF(YEAR, e.date_of_joining, CONCAT(%(year)s, '-12-31')) < 5
+                    THEN 21
+
+                    -- ✅ More than 5 years
+                    ELSE 30
+
+                END,
+            2
+            ) AS `Accrued Days`,
+
+
+
+
 
 
             # Accrued Gratuity Amount ke liye bhi formula match karein:
