@@ -71,9 +71,10 @@
   },
   {
    "fieldname": "leave_type",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Leave Type",
+   "options": "Leave Type",
    "reqd": 1
   },
   {
@@ -105,8 +106,9 @@
   },
   {
    "fieldname": "leave_allocation",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
    "label": "Allocation to Adjust",
+   "options": "Leave Allocation",
    "read_only": 1,
    "reqd": 1
   },
@@ -169,7 +171,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-02-14 16:04:20.415282",
+ "modified": "2026-02-12 14:45:51.734468",
  "modified_by": "Administrator",
  "module": "Hrmscustomization",
  "name": "Leave Adjustment",
