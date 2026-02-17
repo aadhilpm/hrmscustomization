@@ -163,9 +163,9 @@ doc_events = {
     "Leave Encashment": {
         "before_validate": "hrmscustomization.events.leave_encashment.cap_encashment_days",
     },
-    "*": {
-        "onload": "hrmscustomization.hrms_overrides.patches.override_all"
-    }
+    # "*": {
+    #     "onload": "hrmscustomization.hrms_overrides.patches.override_all"
+    # }
 }
 
 # Scheduled Tasks
