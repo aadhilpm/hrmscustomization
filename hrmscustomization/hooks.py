@@ -133,9 +133,6 @@ doctype_js = {
 # ---------------
 # Override standard doctype classes
 
-override_doctype_class = {
-    "Leave Encashment": "hrmscustomization.overrides.leave_encashment.CustomLeaveEncashment"
-}
 # Fixtures
 fixtures = [
     {
@@ -176,6 +173,14 @@ scheduler_events = {
         "hrmscustomization.air_ticket_accrual.accrue_air_tickets"
     ]
 }
+
+override_doctype_class = {
+    "Leave Encashment": 
+        "hrmscustomization.hrms_overrides.leave_encashment.LeaveEncashmentOverride"
+}
+
+
+before_request = ["hrmscustomization.hrms_overrides.leave_application.apply_patch"]
 
 # Testing
 # -------
