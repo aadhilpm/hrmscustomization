@@ -141,9 +141,20 @@ fixtures = [
             ["module", "=", "Hrmscustomization"],
             ["name", "=", "Salary Slip-custom_dont_show"]
         ]
+    },
+    {
+        "dt": "Custom Field",
+        "filters": [
+            ["name", "in", [
+                "Leave Encashment-custom_forecasted_encashable_days",
+                "Leave Encashment-custom_from_date",
+                "Leave Encashment-custom_employee_relieving_date",
+                "Leave Encashment-custom_employee_leaving_company",
+                "Leave Encashment-custom_is_employee_going_on_vacation",
+            ]]
+        ]
     }
 ]
-
 # Document Events
 # ---------------
 # Hook on document methods and events
