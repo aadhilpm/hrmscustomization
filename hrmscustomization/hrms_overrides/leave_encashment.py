@@ -43,33 +43,67 @@ class LeaveEncashmentOverride(LeaveEncashment):
     # -----------------------------
     # Calculate Leave Balance
     # -----------------------------
-    def set_leave_balance(self):
+    # def set_leave_balance(self):
+    #     allocation = self.get_leave_allocation()
 
+    #     if not allocation:
+    #         frappe.throw(
+    #             _("No Leaves Allocated to Employee: {0} for Leave Type: {1}").format(
+    #                 self.employee, self.leave_type
+    #             )
+    #         )
+
+    #     # --- HRMS get_leave_details Integration ---
+    #     from hrms.hr.doctype.leave_application.leave_application import get_leave_details
+        
+    #     # Ye function poori list return karta hai
+    #     leave_details_all = get_leave_details(self.employee, self.encashment_date)
+        
+    #     # Ab hum check karenge ke hamara specific leave_type us mein hai ya nahi
+    #     leave_info = leave_details_all.get("leave_allocation", {}).get(self.leave_type, {})
+        
+    #     # Remaining leaves nikalna
+    #     remaining_leaves = flt(leave_info.get("remaining_leaves", 0))
+
+    #     # Aapka purana base_leave_balance ka formula
+    #     base_leave_balance = (
+    #         remaining_leaves
+    #         - flt(allocation.carry_forwarded_leaves_count)
+    #         + get_leaves_for_period(
+    #             self.employee,
+    #             self.leave_type,
+    #             allocation.from_date,
+    #             self.encashment_date,
+    #         )
+    #     )
+    #     # ------------------------
+
+    #     adjustment_balance = self.get_leave_adjustment_balance()
+
+    #     self.leave_balance = base_leave_balance + adjustment_balance
+    #     self.leave_allocation = allocation.name
+
+    def set_leave_balance(self):
         allocation = self.get_leave_allocation()
 
         if not allocation:
-            frappe.throw(
-                _("No Leaves Allocated to Employee: {0} for Leave Type: {1}").format(
-                    self.employee, self.leave_type
-                )
-            )
+            frappe.throw(_("No Leaves Allocated..."))
 
-        # Base leave balance calculation
-        base_leave_balance = (
-            allocation.total_leaves_allocated
-            - allocation.carry_forwarded_leaves_count
-            + get_leaves_for_period(
-                self.employee,
-                self.leave_type,
-                allocation.from_date,
-                self.encashment_date,
-            )
-        )
+        from hrms.hr.doctype.leave_application.leave_application import get_leave_details
+        
+        # 1. Yahan se 77 wali value mil rahi hai
+        leave_details_all = get_leave_details(self.employee, self.encashment_date)
+        leave_info = leave_details_all.get("leave_allocation", {}).get(self.leave_type, {})
+        
+        # 2. Ye exact 77.0 hogi
+        remaining_leaves = flt(leave_info.get("remaining_leaves", 0))
 
-        # Add adjustment balance
+        # 3. FIX: Agar aapko 77 hi chahiye, toh extra calculation hata dein
+        # Agar aap adjustment balance add karna chahte hain toh sirf wo karein
         adjustment_balance = self.get_leave_adjustment_balance()
 
-        self.leave_balance = base_leave_balance + adjustment_balance
+        # Direct remaining_leaves use karein agar 77 target hai
+        self.leave_balance = remaining_leaves + adjustment_balance
         self.leave_allocation = allocation.name
 
     # -----------------------------
