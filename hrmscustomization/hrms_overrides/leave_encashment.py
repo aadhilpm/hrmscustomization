@@ -90,20 +90,13 @@ class LeaveEncashmentOverride(LeaveEncashment):
             frappe.throw(_("No Leaves Allocated..."))
 
         from hrms.hr.doctype.leave_application.leave_application import get_leave_details
-        
-        # 1. Yahan se 77 wali value mil rahi hai
+
         leave_details_all = get_leave_details(self.employee, self.encashment_date)
         leave_info = leave_details_all.get("leave_allocation", {}).get(self.leave_type, {})
-        
-        # 2. Ye exact 77.0 hogi
+
         remaining_leaves = flt(leave_info.get("remaining_leaves", 0))
 
-        # 3. FIX: Agar aapko 77 hi chahiye, toh extra calculation hata dein
-        # Agar aap adjustment balance add karna chahte hain toh sirf wo karein
-        adjustment_balance = self.get_leave_adjustment_balance()
-
-        # Direct remaining_leaves use karein agar 77 target hai
-        self.leave_balance = remaining_leaves + adjustment_balance
+        self.leave_balance = remaining_leaves
         self.leave_allocation = allocation.name
 
     # -----------------------------
