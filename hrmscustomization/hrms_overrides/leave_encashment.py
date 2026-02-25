@@ -31,15 +31,6 @@ class LeaveEncashmentOverride(LeaveEncashment):
                     )
                 )
 
-        # Case 2: Normal encashment
-        else:
-            if encashment_days > actual_days:
-                frappe.throw(
-                    _("Encashment Days cannot exceed {0} ({1})").format(
-                        bold(_("Actual Encashable Days")),
-                        actual_days,
-                    )
-                )
 
     # -----------------------------
     # Calculate Leave Balance
