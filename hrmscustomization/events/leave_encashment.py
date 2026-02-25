@@ -9,3 +9,12 @@ def cap_encashment_days(doc, method=None):
     if not doc.encashment_days:
         doc.encashment_days = doc.actual_encashable_days
 
+    if doc.encashment_days > doc.actual_encashable_days:
+        doc.encashment_days = doc.actual_encashable_days
+        # Optional: show message, remove if you want silent behavior
+        frappe.msgprint(
+            _("Encashment Days capped at {0} as per Leave Type settings").format(
+                doc.actual_encashable_days
+            ),
+            alert=True
+        )
