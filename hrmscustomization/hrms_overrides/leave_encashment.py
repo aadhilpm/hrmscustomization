@@ -20,14 +20,22 @@ class LeaveEncashmentOverride(LeaveEncashment):
         actual_days = flt(self.actual_encashable_days)
         forecasted_days = flt(self.custom_forecasted_encashable_days)
 
-
-
+        # Jab vacation ya leaving enable ho
         if self.custom_is_employee_going_on_vacation or self.custom_employee_leaving_company:
             if encashment_days > forecasted_days:
                 frappe.throw(
                     _("Encashment Days cannot exceed {0} ({1})").format(
                         bold(_("Forecasted Encashable Days")),
                         forecasted_days,
+                    )
+                )
+
+        else:
+            if encashment_days > actual_days:
+                frappe.throw(
+                    _("Encashment Days cannot exceed {0} ({1})").format(
+                        bold(_("Actual Encashable Days")),
+                        actual_days,
                     )
                 )
 
