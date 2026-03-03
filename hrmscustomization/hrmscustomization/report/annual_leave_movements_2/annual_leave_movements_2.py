@@ -81,7 +81,7 @@ def get_data(filters):
             IFNULL(ssa.custom_total_salary, 0) AS total_salary,
             e.date_of_joining AS joining_date,
 
-            lt.last_rejoining_date,
+            vr.last_rejoining_date,
 
             -- Allocated Days
             ROUND(
@@ -89,31 +89,31 @@ def get_data(filters):
                 2
             ) AS allocated_days,
 
-            -- Leave Encashed
+            -- Leave Encashed = total_leaves_allocated - unused_leaves
             ROUND(
-                IFNULL(la.total_leaves_encashed, 0)
+                IFNULL(la.total_leaves_allocated, 0)
                 - IFNULL(la.unused_leaves, 0),
                 2
             ) AS leave_encashed,
 
-            -- Year End Balance
+            -- Year End Balance = Allocated - Encashed
             ROUND(
                 IFNULL(la.total_leaves_allocated, 0)
                 -
                 (
-                    IFNULL(la.total_leaves_encashed, 0)
+                    IFNULL(la.total_leaves_allocated, 0)
                     - IFNULL(la.unused_leaves, 0)
                 ),
                 2
             ) AS year_end_balance,
 
-            -- Net Allocated Amount
+            -- Net Allocated Amount = Year End Balance * (Salary / 30)
             ROUND(
                 (
                     IFNULL(la.total_leaves_allocated, 0)
                     -
                     (
-                        IFNULL(la.total_leaves_encashed, 0)
+                        IFNULL(la.total_leaves_allocated, 0)
                         - IFNULL(la.unused_leaves, 0)
                     )
                 )
@@ -126,21 +126,16 @@ def get_data(filters):
         INNER JOIN `tabEmployee` e
             ON e.name = la.employee
 
-        -- Last Rejoining Date from Leave Application
+        -- Last Rejoining Date from Vacation Rejoin
         LEFT JOIN (
             SELECT
                 employee,
-                YEAR(from_date) AS year,
-                MAX(DATE_ADD(to_date, INTERVAL 1 DAY)) AS last_rejoining_date
-            FROM `tabLeave Application`
-            WHERE
-                docstatus = 1
-                AND status = 'Approved'
-                AND leave_type = 'Annual Leave'
-            GROUP BY employee, YEAR(from_date)
-        ) lt
-            ON lt.employee = la.employee
-            AND lt.year = YEAR(la.from_date)
+                MAX(rejoin_date) AS last_rejoining_date
+            FROM `tabVacation Rejoin`
+            WHERE docstatus = 1
+            GROUP BY employee
+        ) vr
+            ON vr.employee = e.name
 
         -- Latest Salary Structure Assignment
         LEFT JOIN `tabSalary Structure Assignment` ssa

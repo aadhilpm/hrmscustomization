@@ -22,16 +22,16 @@
         </tr>
 
         <tr>
-            <th style="color: black; font-weight: 700;">Sr</th>
-            <th style="color: black; font-weight: 700;">Employee</th>
-            <th style="color: black; font-weight: 700;">Employee Name</th>
-            <th style="color: black; font-weight: 700;">Total Salary</th>
-            <th style="color: black; font-weight: 700;">Joining Date</th>
-            <th style="color: black; font-weight: 700;">Last Rejoining Date</th>
-            <th style="color: black; font-weight: 700;">Allocated Days</th>
-            <th style="color: black; font-weight: 700;">Leave Taken</th>
-            <th style="color: black; font-weight: 700;">Year End Balance</th>
-            <th style="color: black; font-weight: 700;">Net Allocated Amount</th>
+            <th>Sr</th>
+            <th>Employee</th>
+            <th>Employee Name</th>
+            <th>Total Salary</th>
+            <th>Joining Date</th>
+            <th>Last Rejoining Date</th>
+            <th>Allocated Days</th>
+            <th>Leave Encashed</th>
+            <th>Year End Balance</th>
+            <th>Net Allocated Amount</th>
         </tr>
     </thead>
 
@@ -42,18 +42,19 @@
         %}
 
         {% for (var i = 0; i < data.length; i++) { %}
+
         <tr>
             <td class="text-center">{%= i + 1 %}</td>
             <td>{%= data[i].employee %}</td>
             <td>{%= data[i].employee_name %}</td>
             <td class="text-right">{%= format_currency(data[i].total_salary) %}</td>
-            <td>{%= data[i].joining_date %}</td>
-            <td>{%= data[i].last_rejoining_date %}</td>
-            <td class="text-right">{%= data[i].allocated_days %}</td>
-            <td class="text-right">{%= data[i].leave_taken %}</td>
-            <td class="text-right">{%= data[i].year_end_balance %}</td>
+            <td>{%= data[i].joining_date || "" %}</td>
+            <td>{%= data[i].last_rejoining_date || "" %}</td>
+            <td class="text-right">{%= data[i].allocated_days || 0 %}</td>
+            <td class="text-right">{%= data[i].leave_encashed || 0 %}</td>
+            <td class="text-right">{%= data[i].year_end_balance || 0 %}</td>
             <td class="text-right">
-                {%= format_currency(data[i].net_allocated_amount) %}
+                {%= format_currency(data[i].net_allocated_amount || 0) %}
             </td>
         </tr>
 
@@ -61,11 +62,12 @@
             total_salary += flt(data[i].total_salary);
             total_net_amount += flt(data[i].net_allocated_amount);
         %}
+
         {% } %}
     </tbody>
 
-    <!-- GRAND TOTAL -->
-    <tr style="font-weight:bold;background:#eee;">
+    <!-- GRAND TOTAL ROW -->
+    <tr style="font-weight:bold;background:#f0f0f0;">
         <td colspan="3">{%= __("Grand Total") %}</td>
         <td class="text-right">{%= format_currency(total_salary) %}</td>
         <td colspan="5"></td>
@@ -89,7 +91,9 @@
 </div>
 
 <style>
+
 @media print {
+
     @page {
         margin: 1.5cm 1cm 1.8cm 1cm;
     }
@@ -117,16 +121,20 @@
 .table {
     font-size: 11px;
     border-collapse: collapse;
+    width: 100%;
 }
+
 th, td {
     padding: 6px;
     border: 1px solid #dee2e6;
 }
+
 th {
     background: #f8f9fa;
     text-align: center;
     font-weight: 700;
 }
+
 .text-right { text-align: right; }
 .text-center { text-align: center; }
 
@@ -134,4 +142,10 @@ th {
     max-width: 100%;
     height: auto;
 }
+
+.report-header h2,
+.report-header h4 {
+    margin: 5px 0;
+}
+
 </style>
