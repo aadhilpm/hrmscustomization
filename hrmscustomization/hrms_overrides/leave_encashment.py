@@ -131,9 +131,6 @@ class LeaveEncashmentOverride(LeaveEncashment):
         return adjustment_balance
 
 
-    def before_save(self):
-        self.custom_vacation_days = frappe.utils.date_diff(self.custom_vacation_end,self.custom_vacation_from) + 1
-        self.encashment_days = self.custom_vacation_days
     def before_submit(self):
         if self.custom_is_employee_going_on_vacation == 1:
             current_date = frappe.utils.getdate(self.custom_vacation_from)
