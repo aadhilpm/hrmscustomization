@@ -44,11 +44,11 @@ def get_data(filters):
             e.employee_name,
             e.date_of_joining as joining_date,
 
-            IFNULL(ssa.custom_total_salary,0) as salary,
+            IFNULL(ssa.salary,0) as salary,
 
             IFNULL(la.unused_leaves,0) as opening_leave_balance,
 
-            ROUND((IFNULL(ssa.custom_total_salary,0)/30) * IFNULL(la.unused_leaves,0),2) as opening_amount,
+            ROUND((IFNULL(ssa.salary,0)/30) * IFNULL(la.unused_leaves,0),2) as opening_amount,
 
             ROUND(
                 IFNULL(la.new_leaves_allocated,0)
@@ -97,27 +97,43 @@ def get_data(filters):
                     IFNULL(le.encashment_days,0)
                 )
                 *
-                (IFNULL(ssa.custom_total_salary,0)/30)
+                (IFNULL(ssa.salary,0)/30)
             ,2) as closing_amount
 
         FROM `tabEmployee` e
 
-        LEFT JOIN `tabLeave Allocation` la
-        ON la.employee = e.name
-        AND la.leave_type = 'Annual Leave'
-        AND la.docstatus = 1
+        LEFT JOIN (
+            SELECT employee,
+                   SUM(unused_leaves) as unused_leaves,
+                   SUM(new_leaves_allocated) as new_leaves_allocated
+            FROM `tabLeave Allocation`
+            WHERE leave_type = 'Annual Leave' AND docstatus = 1
+            GROUP BY employee
+        ) la ON la.employee = e.name
 
-        LEFT JOIN `tabLeave Adjustment` adj
-        ON adj.employee = e.name
-        AND adj.docstatus = 1
+        LEFT JOIN (
+            SELECT employee,
+                   SUM(leaves_after_adjustment) as leaves_after_adjustment
+            FROM `tabLeave Adjustment`
+            WHERE docstatus = 1
+            GROUP BY employee
+        ) adj ON adj.employee = e.name
 
-        LEFT JOIN `tabLeave Encashment` le
-        ON le.employee = e.name
-        AND le.docstatus = 1
+        LEFT JOIN (
+            SELECT employee,
+                   SUM(encashment_days) as encashment_days
+            FROM `tabLeave Encashment`
+            WHERE docstatus = 1
+            GROUP BY employee
+        ) le ON le.employee = e.name
 
-        LEFT JOIN `tabSalary Structure Assignment` ssa
-        ON ssa.employee = e.name
-        AND ssa.docstatus = 1
+        LEFT JOIN (
+            SELECT employee,
+                   MAX(custom_total_salary) as salary
+            FROM `tabSalary Structure Assignment`
+            WHERE docstatus = 1
+            GROUP BY employee
+        ) ssa ON ssa.employee = e.name
 
         WHERE
         e.status = 'Active'
