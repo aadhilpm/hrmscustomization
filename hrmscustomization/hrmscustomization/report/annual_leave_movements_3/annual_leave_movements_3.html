@@ -1,0 +1,108 @@
+<table class="table table-bordered table-condensed">
+    <thead>
+        <tr>
+            <td colspan="11" style="border:none;padding-bottom:20px;">
+                <div class="report-header-content">
+                    {% if (filters.company == "Sea Gulf for Equipment Company W.L.L") { %}
+                        <img src="/assets/hrmscustomization/images/header_2.png" class="header-img">
+                    {% } else if (filters.company == "Royal Reef Supply") { %}
+                        <img src="/assets/hrmscustomization/images/royal_head.png" class="header-img">
+                    {% } else { %}
+                        <img src="/assets/hrmscustomization/images/header.png" class="header-img">
+                    {% } %}
+                </div>
+            </td>
+        </tr>
+
+        <tr>
+            <td colspan="11">
+                <div class="report-header">
+                    <h2 class="text-center">{%= __("Annual Leave Report") %}</h2>
+                    <h4 class="text-center">{%= filters.year || "" %}</h4>
+                </div>
+            </td>
+        </tr>
+
+        <tr>
+            <th>Sr</th>
+            <th>ID</th>
+            <th>Employee Name</th>
+            <th>Joining Date</th>
+            <th>Salary</th>
+            <th>Opening Bal.</th>
+            <th>Opening Amt.</th>
+            <th>New Alloc.</th>
+            <th>Total Leave</th>
+            <th>Encashed</th>
+            <th>Closing Bal.</th>
+            <th>Closing Amt.</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% 
+            var grand_total_salary = 0;
+            var grand_closing_amt = 0;
+        %}
+
+        {% for (var i = 0; i < data.length; i++) { %}
+        <tr>
+            <td class="text-center">{%= i + 1 %}</td>
+            <td>{%= data[i].employee %}</td>
+            <td>{%= data[i].employee_name %}</td>
+            <td class="text-center">{%= frappe.datetime.str_to_user(data[i].joining_date) || "" %}</td>
+            <td class="text-right">{%= format_currency(data[i].salary) %}</td>
+            <td class="text-right">{%= data[i].opening_leave_balance %}</td>
+            <td class="text-right">{%= format_currency(data[i].opening_amount) %}</td>
+            <td class="text-right">{%= data[i].new_allocated_leave %}</td>
+            <td class="text-right">{%= data[i].total_leave %}</td>
+            <td class="text-right">{%= data[i].leave_encashed %}</td>
+            <td class="text-right" style="font-weight: bold;">{%= data[i].closing_leave_balance %}</td>
+            <td class="text-right" style="font-weight: bold;">{%= format_currency(data[i].closing_amount) %}</td>
+        </tr>
+        {% 
+            grand_total_salary += flt(data[i].salary);
+            grand_closing_amt += flt(data[i].closing_amount);
+        %}
+        {% } %}
+    </tbody>
+
+    <tr style="font-weight:bold; background:#f0f0f0;">
+        <td colspan="4" class="text-center">{%= __("Grand Total") %}</td>
+        <td class="text-right">{%= format_currency(grand_total_salary) %}</td>
+        <td colspan="6"></td>
+        <td class="text-right">{%= format_currency(grand_closing_amt) %}</td>
+    </tr>
+
+    <tfoot style="display: table-footer-group;">
+        <tr style="visibility: collapse; height: 100px; border: none;">
+            <td colspan="11" style="border:none;height:100px;">&nbsp;</td>
+        </tr>
+    </tfoot>
+</table>
+
+<div class="print-footer">
+    {% if (filters.company == "Sea Gulf for Equipment Company W.L.L") { %}
+        <img src="/assets/hrmscustomization/images/footer_2.png" class="footer-img">
+    {% } else if (filters.company == "Royal Reef Supply") { %}
+        <img src="/assets/hrmscustomization/images/royal_foot.png" class="footer-img">
+    {% } else { %}
+        <img src="/assets/hrmscustomization/images/footer.png" class="footer-img">
+    {% } %}
+</div>
+
+<style>
+/* CSS same as before, just ensuring 11 columns width balance */
+@media print {
+    @page { margin: 1.5cm 1cm 1.8cm 1cm; }
+    .print-footer { position: fixed; bottom: 0; width: 100%; text-align: center; }
+    thead { display: table-header-group; }
+    tfoot { display: table-footer-group; }
+}
+.table { font-size: 10px; border-collapse: collapse; width: 100%; }
+th, td { padding: 4px; border: 1px solid #dee2e6; }
+th { background: #f8f9fa; text-align: center; font-weight: 700; }
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+.header-img, .footer-img { max-width: 100%; height: auto; }
+</style>
