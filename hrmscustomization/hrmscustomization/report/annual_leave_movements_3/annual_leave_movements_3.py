@@ -3,7 +3,6 @@
 
 import frappe
 
-
 def execute(filters=None):
     filters = dict(filters or {})
 
@@ -16,7 +15,6 @@ def execute(filters=None):
     data = get_data(filters)
 
     return columns, data
-
 
 def get_columns():
     return [
@@ -33,100 +31,78 @@ def get_columns():
         {"label": "Closing Amount", "fieldname": "closing_amount", "fieldtype": "Currency", "width": 150},
     ]
 
-
 def get_data(filters):
+    year = filters.get("year")
 
     return frappe.db.sql(
         """
         SELECT
-
             e.name as employee,
             e.employee_name,
             e.date_of_joining as joining_date,
-
             IFNULL(ssa.salary,0) as salary,
 
-            IFNULL(la.unused_leaves,0) as opening_leave_balance,
+            -- Opening leave balance (from previous years, before selected year)
+            IFNULL(prev_la.unused_leaves,0) as opening_leave_balance,
+            ROUND((IFNULL(ssa.salary,0)/30) * IFNULL(prev_la.unused_leaves,0),2) as opening_amount,
 
-            ROUND((IFNULL(ssa.salary,0)/30) * IFNULL(la.unused_leaves,0),2) as opening_amount,
+            -- New leaves allocated in selected year
+            ROUND(IFNULL(curr_la.new_leaves_allocated,0) + IFNULL(curr_adj.leaves_after_adjustment,0),2) as new_allocated_leave,
 
-            ROUND(
-                IFNULL(la.new_leaves_allocated,0)
-                +
-                IFNULL(adj.leaves_after_adjustment,0)
-            ,2) as new_allocated_leave,
+            -- Total leave = opening + new allocated
+            ROUND(IFNULL(prev_la.unused_leaves,0) + IFNULL(curr_la.new_leaves_allocated,0) + IFNULL(curr_adj.leaves_after_adjustment,0),2) as total_leave,
 
-            ROUND(
-                IFNULL(la.unused_leaves,0)
-                +
-                (
-                    IFNULL(la.new_leaves_allocated,0)
-                    +
-                    IFNULL(adj.leaves_after_adjustment,0)
-                )
-            ,2) as total_leave,
-
+            -- Leave encashed in selected year
             IFNULL(le.encashment_days,0) as leave_encashed,
 
-            ROUND(
-                (
-                    IFNULL(la.unused_leaves,0)
-                    +
-                    (
-                        IFNULL(la.new_leaves_allocated,0)
-                        +
-                        IFNULL(adj.leaves_after_adjustment,0)
-                    )
-                )
-                -
-                IFNULL(le.encashment_days,0)
-            ,2) as closing_leave_balance,
+            -- Closing leave balance = total - encashed
+            ROUND((IFNULL(prev_la.unused_leaves,0) + IFNULL(curr_la.new_leaves_allocated,0) + IFNULL(curr_adj.leaves_after_adjustment,0)) - IFNULL(le.encashment_days,0),2) as closing_leave_balance,
 
-            ROUND(
-                (
-                    (
-                        IFNULL(la.unused_leaves,0)
-                        +
-                        (
-                            IFNULL(la.new_leaves_allocated,0)
-                            +
-                            IFNULL(adj.leaves_after_adjustment,0)
-                        )
-                    )
-                    -
-                    IFNULL(le.encashment_days,0)
-                )
-                *
-                (IFNULL(ssa.salary,0)/30)
-            ,2) as closing_amount
+            ROUND(((IFNULL(prev_la.unused_leaves,0) + IFNULL(curr_la.new_leaves_allocated,0) + IFNULL(curr_adj.leaves_after_adjustment,0)) - IFNULL(le.encashment_days,0)) * (IFNULL(ssa.salary,0)/30),2) as closing_amount
 
         FROM `tabEmployee` e
 
+        -- Previous leaves (before selected year)
         LEFT JOIN (
             SELECT employee,
-                   SUM(unused_leaves) as unused_leaves,
+                   SUM(unused_leaves) as unused_leaves
+            FROM `tabLeave Allocation`
+            WHERE leave_type = 'Annual Leave' AND docstatus = 1
+              AND YEAR(from_date) < %(year)s
+            GROUP BY employee
+        ) prev_la ON prev_la.employee = e.name
+
+        -- Current year Leave Allocation
+        LEFT JOIN (
+            SELECT employee,
                    SUM(new_leaves_allocated) as new_leaves_allocated
             FROM `tabLeave Allocation`
             WHERE leave_type = 'Annual Leave' AND docstatus = 1
+              AND YEAR(from_date) = %(year)s
             GROUP BY employee
-        ) la ON la.employee = e.name
+        ) curr_la ON curr_la.employee = e.name
 
+        -- Current year Leave Adjustment
         LEFT JOIN (
             SELECT employee,
                    SUM(leaves_after_adjustment) as leaves_after_adjustment
             FROM `tabLeave Adjustment`
             WHERE docstatus = 1
+              AND YEAR(from_date) = %(year)s
             GROUP BY employee
-        ) adj ON adj.employee = e.name
+        ) curr_adj ON curr_adj.employee = e.name
 
+        -- Current year Leave Encashment
         LEFT JOIN (
             SELECT employee,
-                   SUM(encashment_days) as encashment_days
+                SUM(encashment_days) as encashment_days
             FROM `tabLeave Encashment`
             WHERE docstatus = 1
+            AND YEAR(encashment_date) = %(year)s  -- correct column name
             GROUP BY employee
         ) le ON le.employee = e.name
 
+        -- Salary Structure
         LEFT JOIN (
             SELECT employee,
                    MAX(custom_total_salary) as salary
@@ -135,12 +111,10 @@ def get_data(filters):
             GROUP BY employee
         ) ssa ON ssa.employee = e.name
 
-        WHERE
-        e.status = 'Active'
-
-        AND (%(employee)s IS NULL OR e.name = %(employee)s)
-        AND (%(company)s IS NULL OR e.company = %(company)s)
-        AND (%(branch)s IS NULL OR e.branch = %(branch)s)
+        WHERE e.status = 'Active'
+          AND (%(employee)s IS NULL OR e.name = %(employee)s)
+          AND (%(company)s IS NULL OR e.company = %(company)s)
+          AND (%(branch)s IS NULL OR e.branch = %(branch)s)
 
         ORDER BY e.employee_name
         """,
