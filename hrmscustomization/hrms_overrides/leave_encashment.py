@@ -3,7 +3,7 @@ from frappe import _, bold
 from frappe.utils import flt
 from hrms.hr.doctype.leave_encashment.leave_encashment import LeaveEncashment
 from hrms.hr.doctype.leave_application.leave_application import get_leaves_for_period
-
+from frappe.desk.doctype.bulk_update.bulk_update import submit_cancel_or_update_docs
 
 class LeaveEncashmentOverride(LeaveEncashment):
 
