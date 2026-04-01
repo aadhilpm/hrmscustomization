@@ -69,11 +69,12 @@ def execute(filters=None):
 
         total_salary = flt(basic + allowances)
 
-        # ───────── OT ─────────
-        ot = frappe.db.sql("""
+        # ───────── OT LOGIC (UPDATED FOR HOLIDAY DAYS) ─────────
+        # Normal OT sum karta hai, Holiday OT ke sirf wo din count karta hai jahan OT > 0 ho
+        ot_data = frappe.db.sql("""
             SELECT
-                COALESCE(SUM(custom_normal_ot), 0) AS normal_ot,
-                COALESCE(SUM(custom_holiday_ot), 0) AS holiday_ot
+                COALESCE(SUM(custom_normal_ot), 0) AS normal_ot_hours,
+                COUNT(CASE WHEN IFNULL(custom_holiday_ot, 0) > 0 THEN 1 END) AS holiday_ot_days
             FROM `tabAttendance`
             WHERE attendance_date BETWEEN %(from)s AND %(to)s
               AND employee = %(employee)s
@@ -85,8 +86,11 @@ def execute(filters=None):
 
         hourly_rate = flt(basic / 30 / 8) if basic else 0
 
-        normal_ot_salary = flt(ot["normal_ot"] * hourly_rate * 1.25)
-        holiday_ot_salary = flt(ot["holiday_ot"] * hourly_rate * 1.5)
+        # Normal OT calculation as per your previous logic
+        normal_ot_salary = flt(ot_data["normal_ot_hours"] * hourly_rate * 1.25)
+        
+        # ✅ NEW HOLIDAY LOGIC: Multiply Days by 100
+        holiday_ot_salary = flt(ot_data["holiday_ot_days"] * 100)
 
         net_salary_payment_days = flt(
             (total_salary / 30) * payment_days
@@ -112,9 +116,9 @@ def execute(filters=None):
             "allowances": allowances,
             "leave_salary": leave_salary,
 
-            "normal_ot_hours": flt(ot["normal_ot"]),
+            "normal_ot_hours": flt(ot_data["normal_ot_hours"]),
             "normal_ot_salary": normal_ot_salary,
-            "holiday_ot_salary": holiday_ot_salary,
+            "holiday_ot_salary": holiday_ot_salary, # Yeh ab (Days * 100) hai
 
             "total_salary": total_salary,
             "gross_pay": gross_pay,
@@ -195,7 +199,6 @@ def get_salary_slips(filters):
     if filters.get("branch"):
         query = query.where(salary_slip.branch == filters["branch"])
 
-    # ✅ SALARY MODE FILTER (FROM EMPLOYEE)
     if filters.get("salary_mode"):
         query = query.where(employee.salary_mode == filters["salary_mode"])
 
