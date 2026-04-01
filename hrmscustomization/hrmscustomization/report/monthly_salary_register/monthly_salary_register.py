@@ -1,3 +1,6 @@
+# Copyright (c) 2026, Aadhil and contributors
+# For license information, please see license.txt
+
 import frappe
 from frappe.utils import flt
 
@@ -17,15 +20,17 @@ def execute(filters=None):
         return columns, data
 
     totals = frappe._dict({
-        "net_salary_payment_days": 0.0
+        "net_salary_payment_days": 0.0,
+        "gross_pay": 0.0,
+        "net_pay": 0.0
     })
 
     for ss in salary_slips:
 
-        # ───────── PAYMENT DAYS (CAP AT 30) ─────────
+        # ───────── 1. PAYMENT DAYS (CAP AT 30) ─────────
         payment_days = min(flt(ss.payment_days), 30)
 
-        # ───────── SALARY STRUCTURE ASSIGNMENT ─────────
+        # ───────── 2. SALARY STRUCTURE ASSIGNMENT ─────────
         ssa = frappe.db.get_value(
             "Salary Structure Assignment",
             {
@@ -55,7 +60,7 @@ def execute(filters=None):
             flt(ssa.get("custom_other_allowance"))
         )
 
-        # ───────── LEAVE SALARY ─────────
+        # ───────── 3. LEAVE SALARY ─────────
         leave_salary = frappe.db.sql("""
             SELECT COALESCE(SUM(amount), 0)
             FROM `tabSalary Detail`
@@ -66,11 +71,9 @@ def execute(filters=None):
         """, (ss.name, "%leave%"))[0][0]
 
         leave_salary = flt(leave_salary)
-
         total_salary = flt(basic + allowances)
 
-        # ───────── OT LOGIC (UPDATED FOR HOLIDAY DAYS) ─────────
-        # Normal OT sum karta hai, Holiday OT ke sirf wo din count karta hai jahan OT > 0 ho
+        # ───────── 4. OT LOGIC (HOLIDAY DAYS * 100) ─────────
         ot_data = frappe.db.sql("""
             SELECT
                 COALESCE(SUM(custom_normal_ot), 0) AS normal_ot_hours,
@@ -86,16 +89,16 @@ def execute(filters=None):
 
         hourly_rate = flt(basic / 30 / 8) if basic else 0
 
-        # Normal OT calculation as per your previous logic
+        # Normal OT: Calculation based on hourly rate
         normal_ot_salary = flt(ot_data["normal_ot_hours"] * hourly_rate * 1.25)
         
-        # ✅ NEW HOLIDAY LOGIC: Multiply Days by 100
+        # Holiday OT: Fixed 100 per day where OT was recorded
         holiday_ot_salary = flt(ot_data["holiday_ot_days"] * 100)
 
-        net_salary_payment_days = flt(
-            (total_salary / 30) * payment_days
-        ) if total_salary else 0
+        # ───────── 5. FINAL CALCULATIONS ─────────
+        net_salary_payment_days = flt((total_salary / 30) * payment_days) if total_salary else 0
 
+        # Gross Pay = Net Salary + OT + Leave Salary
         gross_pay = flt(
             net_salary_payment_days +
             normal_ot_salary +
@@ -103,66 +106,62 @@ def execute(filters=None):
             leave_salary
         )
 
+        # Net Pay = Gross Pay - Total Deductions (from Salary Slip)
+        total_deduction = flt(ss.total_deduction)
+        calculated_net_pay = gross_pay - total_deduction
+
         row = {
             "salary_slip_id": ss.name,
             "employee": ss.employee,
             "employee_name": ss.employee_name,
-
             "payment_days": payment_days,
             "leave_without_pay": flt(ss.leave_without_pay),
             "absent_days": flt(ss.absent_days),
-
             "basic": basic,
             "allowances": allowances,
             "leave_salary": leave_salary,
-
             "normal_ot_hours": flt(ot_data["normal_ot_hours"]),
             "normal_ot_salary": normal_ot_salary,
-            "holiday_ot_salary": holiday_ot_salary, # Yeh ab (Days * 100) hai
-
+            "holiday_ot_salary": holiday_ot_salary,
             "total_salary": total_salary,
             "gross_pay": gross_pay,
             "net_salary_payment_days": net_salary_payment_days,
-
-            "total_deduction": flt(ss.total_deduction),
-            "net_pay": flt(ss.net_pay),
+            "total_deduction": total_deduction,
+            "net_pay": calculated_net_pay,
         }
 
         data.append(row)
+        
+        # Adding to totals for footer/summary
         totals.net_salary_payment_days += net_salary_payment_days
+        totals.gross_pay += gross_pay
+        totals.net_pay += calculated_net_pay
 
     return columns, data, {"totals": totals, "filters": filters}
 
 
-# ───────── COLUMNS ─────────
 def get_columns():
     return [
         {"label": "Salary Slip", "fieldname": "salary_slip_id", "fieldtype": "Link", "options": "Salary Slip", "width": 140},
         {"label": "Employee", "fieldname": "employee", "fieldtype": "Link", "options": "Employee", "width": 120},
         {"label": "Employee Name", "fieldname": "employee_name", "width": 180},
-
         {"label": "Payment Days", "fieldname": "payment_days", "fieldtype": "Float", "precision": 1, "width": 100},
         {"label": "Leave Days", "fieldname": "leave_without_pay", "fieldtype": "Float", "precision": 1, "width": 100},
         {"label": "Absent Days", "fieldname": "absent_days", "fieldtype": "Float", "precision": 1, "width": 100},
-
         {"label": "Basic", "fieldname": "basic", "fieldtype": "Currency", "width": 120},
         {"label": "Allowances", "fieldname": "allowances", "fieldtype": "Currency", "width": 120},
         {"label": "Leave Salary", "fieldname": "leave_salary", "fieldtype": "Currency", "width": 120},
-
         {"label": "Normal OT Hours", "fieldname": "normal_ot_hours", "fieldtype": "Float", "precision": 2, "width": 120},
         {"label": "Normal OT Salary", "fieldname": "normal_ot_salary", "fieldtype": "Currency", "width": 140},
         {"label": "Holiday OT Salary", "fieldname": "holiday_ot_salary", "fieldtype": "Currency", "width": 140},
-
         {"label": "Total Salary", "fieldname": "total_salary", "fieldtype": "Currency", "width": 130},
         {"label": "Gross Pay", "fieldname": "gross_pay", "fieldtype": "Currency", "width": 130},
-        {"label": "Net Salary (Payment Days)", "fieldname": "net_salary_payment_days", "fieldtype": "Currency", "width": 170},
-
+        {"label": "Net Salary (Days)", "fieldname": "net_salary_payment_days", "fieldtype": "Currency", "width": 170},
         {"label": "Total Deduction", "fieldname": "total_deduction", "fieldtype": "Currency", "width": 130},
         {"label": "Net Pay", "fieldname": "net_pay", "fieldtype": "Currency", "width": 130},
     ]
 
 
-# ───────── QUERY ─────────
 def get_salary_slips(filters):
     query = (
         frappe.qb.from_(salary_slip)
@@ -171,34 +170,25 @@ def get_salary_slips(filters):
         .select(salary_slip.star)
     )
 
-    if filters.get("docstatus") == "Draft":
-        query = query.where(salary_slip.docstatus == 0)
-    elif filters.get("docstatus") == "Submitted":
-        query = query.where(salary_slip.docstatus == 1)
-    elif filters.get("docstatus") == "Cancelled":
-        query = query.where(salary_slip.docstatus == 2)
+    # Filter Application
+    if filters.get("docstatus"):
+        status_map = {"Draft": 0, "Submitted": 1, "Cancelled": 2}
+        query = query.where(salary_slip.docstatus == status_map.get(filters["docstatus"], 1))
 
     if filters.get("from_date"):
         query = query.where(salary_slip.start_date >= filters["from_date"])
-
     if filters.get("to_date"):
         query = query.where(salary_slip.end_date <= filters["to_date"])
-
     if filters.get("company"):
         query = query.where(salary_slip.company == filters["company"])
-
     if filters.get("employee"):
         query = query.where(salary_slip.employee == filters["employee"])
-
     if filters.get("department"):
         query = query.where(salary_slip.department == filters["department"])
-
     if filters.get("designation"):
         query = query.where(salary_slip.designation == filters["designation"])
-
     if filters.get("branch"):
         query = query.where(salary_slip.branch == filters["branch"])
-
     if filters.get("salary_mode"):
         query = query.where(employee.salary_mode == filters["salary_mode"])
 
