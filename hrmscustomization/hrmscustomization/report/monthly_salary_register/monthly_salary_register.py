@@ -87,10 +87,10 @@ def execute(filters=None):
             "employee": ss.employee
         }, as_dict=True)[0]
 
-        hourly_rate = flt(basic / 30 / 8) if basic else 0
+        hourly_rate = flt(total_salary / 30 / 8)
 
         # Normal OT: Calculation based on hourly rate
-        normal_ot_salary = flt(ot_data["normal_ot_hours"] * hourly_rate * 1.25)
+        normal_ot_salary = flt(ot_data["normal_ot_hours"] * hourly_rate)
         
         # Holiday OT: Fixed 100 per day where OT was recorded
         holiday_ot_salary = flt(ot_data["holiday_ot_days"] * 100)
