@@ -57,7 +57,13 @@ def execute(filters=None):
             flt(ssa.get("custom_food_allowance")) +
             flt(ssa.get("custom_telephone_allowance")) +
             flt(ssa.get("custom_special_allowance")) +
-            flt(ssa.get("custom_other_allowance"))
+            flt(ssa.get("custom_other_allowance")) +
+            flt(ssa.get("custom_hra")) +
+            flt(ssa.get("custom_performance_allowance")) +
+            flt(ssa.get("custom_fuel_allowance")) +
+            flt(ssa.get("custom_project_allowance")) +
+            flt(ssa.get("leave_encashment_amount_per_day")) +
+            flt(ssa.get("variable"))
         )
 
         # ───────── 3. LEAVE SALARY ─────────
@@ -73,7 +79,7 @@ def execute(filters=None):
         leave_salary = flt(leave_salary)
         total_salary = flt(basic + allowances)
 
-        # ───────── 4. OT LOGIC (HOLIDAY DAYS * 100) ─────────
+        # ───────── 4. OT LOGIC ─────────
         ot_data = frappe.db.sql("""
             SELECT
                 COALESCE(SUM(custom_normal_ot), 0) AS normal_ot_hours,
@@ -89,24 +95,15 @@ def execute(filters=None):
 
         hourly_rate = flt(total_salary / 30 / 8)
 
-        # Normal OT: Calculation based on hourly rate
         normal_ot_salary = flt(ot_data["normal_ot_hours"] * hourly_rate)
-        
-        # Holiday OT: Fixed 100 per day where OT was recorded
         holiday_ot_salary = flt(ot_data["holiday_ot_days"] * 100)
 
         # ───────── 5. FINAL CALCULATIONS ─────────
         net_salary_payment_days = flt((total_salary / 30) * payment_days) if total_salary else 0
 
-        # Gross Pay = Net Salary + OT + Leave Salary
-        gross_pay = flt(
-            net_salary_payment_days +
-            normal_ot_salary +
-            holiday_ot_salary +
-            leave_salary
-        )
+        # ✅ Gross Pay direct from Salary Slip
+        gross_pay = flt(ss.gross_pay)
 
-        # Net Pay = Gross Pay - Total Deductions (from Salary Slip)
         total_deduction = flt(ss.total_deduction)
         calculated_net_pay = gross_pay - total_deduction
 
@@ -131,8 +128,7 @@ def execute(filters=None):
         }
 
         data.append(row)
-        
-        # Adding to totals for footer/summary
+
         totals.net_salary_payment_days += net_salary_payment_days
         totals.gross_pay += gross_pay
         totals.net_pay += calculated_net_pay
@@ -170,7 +166,6 @@ def get_salary_slips(filters):
         .select(salary_slip.star)
     )
 
-    # Filter Application
     if filters.get("docstatus"):
         status_map = {"Draft": 0, "Submitted": 1, "Cancelled": 2}
         query = query.where(salary_slip.docstatus == status_map.get(filters["docstatus"], 1))
