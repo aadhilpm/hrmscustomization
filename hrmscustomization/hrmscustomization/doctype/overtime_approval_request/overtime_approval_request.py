@@ -56,16 +56,24 @@ class OvertimeApprovalRequest(Document):
         if not settings.auto_calculate_overtime:
             frappe.throw(_("Auto Calculate Overtime is disabled in settings"))
         
+        # Check agar company select nahi ki gayi
+        if not self.custom_company:
+            frappe.throw(_("Please select a Company first"))
+
         conditions = []
         conditions.append("a.docstatus = 1")
         conditions.append("a.attendance_date BETWEEN %(from_date)s AND %(to_date)s")
         conditions.append("(a.custom_ot_approved = 0 OR a.custom_ot_approved IS NULL)")
         conditions.append("e.custom_overtime_eligible = 1")
         
+        # --- NAYA FILTER: Company Filter ---
+        conditions.append("e.company = %(company)s")
+        
         values = {
             "from_date": self.from_date,
             "to_date": self.to_date,
-            "threshold": settings.daily_working_hours_threshold
+            "threshold": settings.daily_working_hours_threshold,
+            "company": self.custom_company # Value yahan pass ho rahi hai
         }
         
         if self.department:
@@ -76,7 +84,7 @@ class OvertimeApprovalRequest(Document):
             conditions.append("a.employee = %(employee)s")
             values["employee"] = self.employee
         
-        # Note: We'll do holiday checking in Python to ensure proper priority logic
+        # Baki query waisi hi rahegi
         query = """
             SELECT 
                 a.name as attendance,
@@ -105,7 +113,7 @@ class OvertimeApprovalRequest(Document):
             if effective_working_hours <= 0:
                 continue
             
-            # Get correct holiday list and check for holidays
+            # Get correct holiday list (Custom function/helper assumed to be imported)
             holiday_list = get_holiday_list_for_employee(employee, record.attendance_date)
             
             is_holiday = False
@@ -125,7 +133,7 @@ class OvertimeApprovalRequest(Document):
                     is_weekly_off = holiday.get('weekly_off', 0)
                     is_public_holiday = holiday.get('custom_public_holiday', 0)
             
-            # Calculate overtime hours based on holiday type
+            # Calculate overtime hours
             normal_ot_hours = 0
             holiday_ot_hours = 0
             special_ot_hours = 0
@@ -137,15 +145,12 @@ class OvertimeApprovalRequest(Document):
                 if effective_working_hours >= (settings.minimum_holiday_ot or 0):
                     holiday_ot_hours = effective_working_hours
             else:
-                # Regular day - calculate normal OT
                 if effective_working_hours > settings.daily_working_hours_threshold:
                     calculated_ot = effective_working_hours - settings.daily_working_hours_threshold
                     if calculated_ot >= (settings.minimum_normal_ot or 0):
                         normal_ot_hours = calculated_ot
             
-            # Only add records with actual overtime
             if normal_ot_hours > 0 or holiday_ot_hours > 0 or special_ot_hours > 0:
-                # Fetch projects from Employee Checkin records linked to this attendance
                 projects = frappe.db.sql("""
                     SELECT DISTINCT custom_project
                     FROM `tabEmployee Checkin`
@@ -167,6 +172,9 @@ class OvertimeApprovalRequest(Document):
                 })
         
         if not self.overtime_details:
-            frappe.msgprint(_("No overtime records found for the selected criteria"))
+            frappe.msgprint(_("No overtime records found for company {0}").format(self.custom_company))
         else:
             frappe.msgprint(_("Fetched {0} overtime records").format(len(self.overtime_details)))
+            
+        # YEH LINE ADD KAREIN:
+        return self.overtime_details
