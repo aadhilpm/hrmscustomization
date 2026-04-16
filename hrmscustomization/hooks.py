@@ -155,6 +155,18 @@ fixtures = [
                 "Salary Structure-custom_leave_salary_formula"
             ]]
         ]
+    },
+    {
+        "dt": "Client Script", 
+        "filters": [
+            ["module", "=", "Hrmscustomization"]
+        ]
+    },
+    {
+        "dt": "Server Script",
+        "filters": [
+            ["module", "=", "Hrmscustomization"]
+        ]
     }
 ]
 # Document Events
