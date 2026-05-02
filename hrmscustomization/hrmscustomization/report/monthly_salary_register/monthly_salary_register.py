@@ -7,7 +7,6 @@ from frappe.utils import flt
 salary_slip = frappe.qb.DocType("Salary Slip")
 employee = frappe.qb.DocType("Employee")
 
-
 def execute(filters=None):
     if not filters:
         filters = {}
@@ -26,32 +25,44 @@ def execute(filters=None):
     })
 
     for ss in salary_slips:
+<<<<<<< HEAD
 
         # ───────── 1. PAYMENT DAYS (CAP AT 30) ─────────
         payment_days = min(flt(ss.payment_days), 30)
 
         # ───────── 2. SALARY STRUCTURE ASSIGNMENT ─────────
         ssa = frappe.db.get_value(
+=======
+        # ───────── PAYMENT DAYS (CAP AT 30) ─────────
+        payment_days = min(flt(ss.payment_days), 30)
+
+        # ───────── SALARY STRUCTURE ASSIGNMENT ─────────
+        # Yahan humne ss.end_date use kiya hai taake date overlap ka masla na ho
+        ssa_list = frappe.get_all(
+>>>>>>> fcec6cb (report fix)
             "Salary Structure Assignment",
-            {
+            filters={
                 "employee": ss.employee,
                 "docstatus": 1,
-                "from_date": ["<=", ss.start_date]
+                "from_date": ["<=", ss.end_date]
             },
-            [
+            fields=[
                 "base",
                 "custom_living_allowance",
                 "custom_food_allowance",
                 "custom_telephone_allowance",
                 "custom_special_allowance",
                 "custom_other_allowance",
+                "custom_total_salary"  # Aapki btai hui field
             ],
-            as_dict=True,
-            order_by="from_date desc"
-        ) or {}
+            order_by="from_date desc",
+            limit=1
+        )
 
+        ssa = ssa_list[0] if ssa_list else {}
+
+        # Basic aur Allowances fetch karna
         basic = flt(ssa.get("base"))
-
         allowances = (
             flt(ssa.get("custom_living_allowance")) +
             flt(ssa.get("custom_food_allowance")) +
@@ -66,21 +77,33 @@ def execute(filters=None):
             flt(ssa.get("variable"))
         )
 
+<<<<<<< HEAD
         # ───────── 3. LEAVE SALARY ─────────
+=======
+        # Total Salary direct SSA ki field se
+        total_salary = flt(ssa.get("custom_total_salary"))
+
+        # ───────── LEAVE SALARY (From Salary Slip) ─────────
+>>>>>>> fcec6cb (report fix)
         leave_salary = frappe.db.sql("""
             SELECT COALESCE(SUM(amount), 0)
             FROM `tabSalary Detail`
             WHERE parent = %s
               AND parenttype = 'Salary Slip'
               AND parentfield = 'earnings'
-              AND LOWER(salary_component) LIKE %s
-        """, (ss.name, "%leave%"))[0][0]
+              AND LOWER(salary_component) LIKE '%%leave%%'
+        """, (ss.name,))[0][0] or 0
 
+<<<<<<< HEAD
         leave_salary = flt(leave_salary)
         total_salary = flt(basic + allowances)
 
         # ───────── 4. OT LOGIC ─────────
         ot_data = frappe.db.sql("""
+=======
+        # ───────── OT CALCULATION ─────────
+        ot = frappe.db.sql("""
+>>>>>>> fcec6cb (report fix)
             SELECT
                 COALESCE(SUM(custom_normal_ot), 0) AS normal_ot_hours,
                 COUNT(CASE WHEN IFNULL(custom_holiday_ot, 0) > 0 THEN 1 END) AS holiday_ot_days
@@ -93,6 +116,7 @@ def execute(filters=None):
             "employee": ss.employee
         }, as_dict=True)[0]
 
+<<<<<<< HEAD
         hourly_rate = flt(total_salary / 30 / 8)
 
         normal_ot_salary = flt(ot_data["normal_ot_hours"] * hourly_rate)
@@ -106,6 +130,26 @@ def execute(filters=None):
 
         total_deduction = flt(ss.total_deduction)
         calculated_net_pay = gross_pay - total_deduction
+=======
+        # OT Calculation Basic pay par base karti hai (30 din / 8 ghante)
+        hourly_rate = flt(basic / 30 / 8) if basic else 0
+        normal_ot_salary = flt(ot["normal_ot"] * hourly_rate * 1.25)
+        holiday_ot_salary = flt(ot["holiday_ot"] * hourly_rate * 1.5)
+
+        # ───────── CALCULATIONS ─────────
+        # Net Salary base on payment days
+        net_salary_payment_days = flt(
+            (total_salary / 30) * payment_days
+        ) if total_salary else 0
+
+        # Gross Pay = Payment Days ki salary + OT + Leave Salary
+        gross_pay = flt(
+            net_salary_payment_days +
+            normal_ot_salary +
+            holiday_ot_salary +
+            flt(leave_salary)
+        )
+>>>>>>> fcec6cb (report fix)
 
         row = {
             "salary_slip_id": ss.name,
@@ -116,15 +160,25 @@ def execute(filters=None):
             "absent_days": flt(ss.absent_days),
             "basic": basic,
             "allowances": allowances,
+<<<<<<< HEAD
             "leave_salary": leave_salary,
             "normal_ot_hours": flt(ot_data["normal_ot_hours"]),
+=======
+            "leave_salary": flt(leave_salary),
+            "normal_ot_hours": flt(ot["normal_ot"]),
+>>>>>>> fcec6cb (report fix)
             "normal_ot_salary": normal_ot_salary,
             "holiday_ot_salary": holiday_ot_salary,
             "total_salary": total_salary,
             "gross_pay": gross_pay,
             "net_salary_payment_days": net_salary_payment_days,
+<<<<<<< HEAD
             "total_deduction": total_deduction,
             "net_pay": calculated_net_pay,
+=======
+            "total_deduction": flt(ss.total_deduction),
+            "net_pay": flt(ss.net_pay),
+>>>>>>> fcec6cb (report fix)
         }
 
         data.append(row)
@@ -135,7 +189,10 @@ def execute(filters=None):
 
     return columns, data, {"totals": totals, "filters": filters}
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> fcec6cb (report fix)
 def get_columns():
     return [
         {"label": "Salary Slip", "fieldname": "salary_slip_id", "fieldtype": "Link", "options": "Salary Slip", "width": 140},
@@ -157,7 +214,10 @@ def get_columns():
         {"label": "Net Pay", "fieldname": "net_pay", "fieldtype": "Currency", "width": 130},
     ]
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> fcec6cb (report fix)
 def get_salary_slips(filters):
     query = (
         frappe.qb.from_(salary_slip)
@@ -168,12 +228,17 @@ def get_salary_slips(filters):
 
     if filters.get("docstatus"):
         status_map = {"Draft": 0, "Submitted": 1, "Cancelled": 2}
+<<<<<<< HEAD
         query = query.where(salary_slip.docstatus == status_map.get(filters["docstatus"], 1))
+=======
+        query = query.where(salary_slip.docstatus == status_map.get(filters["docstatus"]))
+>>>>>>> fcec6cb (report fix)
 
     if filters.get("from_date"):
         query = query.where(salary_slip.start_date >= filters["from_date"])
     if filters.get("to_date"):
         query = query.where(salary_slip.end_date <= filters["to_date"])
+<<<<<<< HEAD
     if filters.get("company"):
         query = query.where(salary_slip.company == filters["company"])
     if filters.get("employee"):
@@ -186,5 +251,11 @@ def get_salary_slips(filters):
         query = query.where(salary_slip.branch == filters["branch"])
     if filters.get("salary_mode"):
         query = query.where(employee.salary_mode == filters["salary_mode"])
+=======
+    if filters.get("employee"):
+        query = query.where(salary_slip.employee == filters["employee"])
+    if filters.get("company"):
+        query = query.where(salary_slip.company == filters["company"])
+>>>>>>> fcec6cb (report fix)
 
     return query.run(as_dict=True)

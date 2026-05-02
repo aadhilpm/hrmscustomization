@@ -5,9 +5,13 @@
                 <div class="report-header-content">
                     {% if filters.branch == "SEG" %}
                     <img src="/assets/hrmscustomization/images/header_2.png" class="header-img">
-                    {% else %}
-                    <img src="/assets/hrmscustomization/images/header.png" class="header-img">
                     {% endif %}
+                    {% if filters.branch == "RRS SHOP" %}
+                    <img src="/assets/hrmscustomization/images/rrs_header.png" class="header-img">
+                    {% endif %}
+                    {% if filters.branch == "GTTC" %}
+                    <img src="/assets/hrmscustomization/images/header.png" class="header-img">
+                    {% endif %}             
                 </div>
             </td>
         </tr>
@@ -115,7 +119,11 @@
 <div class="print-footer">
     {% if filters.branch == "SEG" %}
     <img src="/assets/hrmscustomization/images/footer_2.png" class="footer-img">
-    {% else %}
+    {% endif %}
+    {% if filters.branch == "RRS SHOP" %}
+    <img src="/assets/hrmscustomization/images/rrs_footer.png" class="footer-img">
+    {% endif %}
+    {% if filters.branch == "GTTC" %}
     <img src="/assets/hrmscustomization/images/footer.png" class="footer-img">
     {% endif %}
 </div>
