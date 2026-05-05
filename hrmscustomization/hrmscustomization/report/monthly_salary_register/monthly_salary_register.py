@@ -20,11 +20,8 @@ def execute(filters=None):
     })
 
     for ss in salary_slips:
-        # ───────── PAYMENT DAYS (CAP AT 30) ─────────
         payment_days = min(flt(ss.payment_days), 30)
 
-        # ───────── SALARY STRUCTURE ASSIGNMENT ─────────
-        # Yahan humne ss.end_date use kiya hai taake date overlap ka masla na ho
         ssa_list = frappe.get_all(
             "Salary Structure Assignment",
             filters={
@@ -39,7 +36,7 @@ def execute(filters=None):
                 "custom_telephone_allowance",
                 "custom_special_allowance",
                 "custom_other_allowance",
-                "custom_total_salary"  # Aapki btai hui field
+                "custom_total_salary"
             ],
             order_by="from_date desc",
             limit=1
@@ -47,7 +44,6 @@ def execute(filters=None):
 
         ssa = ssa_list[0] if ssa_list else {}
 
-        # Basic aur Allowances fetch karna
         basic = flt(ssa.get("base"))
         allowances = (
             flt(ssa.get("custom_living_allowance")) +
@@ -57,10 +53,9 @@ def execute(filters=None):
             flt(ssa.get("custom_other_allowance"))
         )
 
-        # Total Salary direct SSA ki field se
         total_salary = flt(ssa.get("custom_total_salary"))
 
-        # ───────── LEAVE SALARY (From Salary Slip) ─────────
+        # ───────── LEAVE SALARY ─────────
         leave_salary = frappe.db.sql("""
             SELECT COALESCE(SUM(amount), 0)
             FROM `tabSalary Detail`
@@ -69,6 +64,15 @@ def execute(filters=None):
               AND parentfield = 'earnings'
               AND LOWER(salary_component) LIKE '%%leave%%'
         """, (ss.name,))[0][0] or 0
+
+        # ───────── ADDITIONAL SALARY ─────────
+        additional_salary = frappe.db.sql("""
+            SELECT COALESCE(SUM(amount), 0)
+            FROM `tabAdditional Salary`
+            WHERE employee = %s
+              AND payroll_date BETWEEN %s AND %s
+              AND docstatus = 1
+        """, (ss.employee, ss.start_date, ss.end_date))[0][0] or 0
 
         # ───────── OT CALCULATION ─────────
         ot = frappe.db.sql("""
@@ -84,23 +88,21 @@ def execute(filters=None):
             "employee": ss.employee
         }, as_dict=True)[0]
 
-        # OT Calculation Basic pay par base karti hai (30 din / 8 ghante)
         hourly_rate = flt(basic / 30 / 8) if basic else 0
         normal_ot_salary = flt(ot["normal_ot"] * hourly_rate * 1.25)
         holiday_ot_salary = flt(ot["holiday_ot"] * hourly_rate * 1.5)
 
         # ───────── CALCULATIONS ─────────
-        # Net Salary base on payment days
         net_salary_payment_days = flt(
             (total_salary / 30) * payment_days
         ) if total_salary else 0
 
-        # Gross Pay = Payment Days ki salary + OT + Leave Salary
         gross_pay = flt(
             net_salary_payment_days +
             normal_ot_salary +
             holiday_ot_salary +
-            flt(leave_salary)
+            flt(leave_salary) +
+            flt(additional_salary)   # 👈 yahan include bhi kar diya
         )
 
         row = {
@@ -113,6 +115,9 @@ def execute(filters=None):
             "basic": basic,
             "allowances": allowances,
             "leave_salary": flt(leave_salary),
+
+            "additional_salary": flt(additional_salary),  # 👈 new field
+
             "normal_ot_hours": flt(ot["normal_ot"]),
             "normal_ot_salary": normal_ot_salary,
             "holiday_ot_salary": holiday_ot_salary,
@@ -128,6 +133,7 @@ def execute(filters=None):
 
     return columns, data, {"totals": totals, "filters": filters}
 
+
 def get_columns():
     return [
         {"label": "Salary Slip", "fieldname": "salary_slip_id", "fieldtype": "Link", "options": "Salary Slip", "width": 140},
@@ -140,7 +146,8 @@ def get_columns():
 
         {"label": "Basic", "fieldname": "basic", "fieldtype": "Currency", "width": 120},
         {"label": "Allowances", "fieldname": "allowances", "fieldtype": "Currency", "width": 120},
-        {"label": "Leave Salary", "fieldname": "leave_salary", "fieldtype": "Currency", "width": 120},
+
+        {"label": "Additional Salary", "fieldname": "additional_salary", "fieldtype": "Currency", "width": 140},  # 👈 new column
 
         {"label": "Normal OT Hours", "fieldname": "normal_ot_hours", "fieldtype": "Float", "precision": 2, "width": 120},
         {"label": "Normal OT Salary", "fieldname": "normal_ot_salary", "fieldtype": "Currency", "width": 140},
@@ -153,6 +160,7 @@ def get_columns():
         {"label": "Total Deduction", "fieldname": "total_deduction", "fieldtype": "Currency", "width": 130},
         {"label": "Net Pay", "fieldname": "net_pay", "fieldtype": "Currency", "width": 130},
     ]
+
 
 def get_salary_slips(filters):
     query = (
