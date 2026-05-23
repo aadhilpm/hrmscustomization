@@ -152,7 +152,8 @@ fixtures = [
                 "Leave Encashment-custom_employee_leaving_company",
                 "Leave Encashment-custom_is_employee_going_on_vacation",
                 "Overtime Approval Request-custom_company",
-                "Salary Structure-custom_leave_salary_formula"
+                "Salary Structure-custom_leave_salary_formula",
+                "Leave Application-custom_forecasted_leave_balance",
             ]]
         ]
     },
@@ -203,7 +204,10 @@ override_doctype_class = {
     "Leave Encashment": 
         "hrmscustomization.hrms_overrides.leave_encashment.LeaveEncashmentOverride"
 }
-
+override_doctype_class = {
+    "Leave Application":
+      "hrmscustomization.overrides.leave_application.CustomLeaveApplication"
+}
 
 before_request = ["hrmscustomization.hrms_overrides.leave_application.apply_patch"]
 
