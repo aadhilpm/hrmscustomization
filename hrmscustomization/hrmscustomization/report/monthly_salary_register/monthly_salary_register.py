@@ -20,7 +20,11 @@ def execute(filters=None):
     })
 
     for ss in salary_slips:
+        # ───────── PAYMENT DAYS (CAP AT 30) ─────────
         payment_days = min(flt(ss.payment_days), 30)
+
+        # ───────── SALARY STRUCTURE ASSIGNMENT ─────────
+        # Yahan humne ss.end_date use kiya hai taake date overlap ka masla na ho
         ssa_list = frappe.get_all(
             "Salary Structure Assignment",
             filters={
@@ -28,7 +32,6 @@ def execute(filters=None):
                 "docstatus": 1,
                 "from_date": ["<=", ss.end_date]
             },
-
             fields=[
                 "base",
                 "custom_living_allowance",
@@ -36,7 +39,7 @@ def execute(filters=None):
                 "custom_telephone_allowance",
                 "custom_special_allowance",
                 "custom_other_allowance",
-                "custom_total_salary"
+                "custom_total_salary"  # Aapki btai hui field
             ],
             order_by="from_date desc",
             limit=1
@@ -44,6 +47,7 @@ def execute(filters=None):
 
         ssa = ssa_list[0] if ssa_list else {}
 
+        # Basic aur Allowances fetch karna
         basic = flt(ssa.get("base"))
         allowances = (
             flt(ssa.get("custom_living_allowance")) +
@@ -53,8 +57,10 @@ def execute(filters=None):
             flt(ssa.get("custom_other_allowance"))
         )
 
+        # Total Salary direct SSA ki field se
         total_salary = flt(ssa.get("custom_total_salary"))
 
+        # ───────── LEAVE SALARY (From Salary Slip) ─────────
         leave_salary = frappe.db.sql("""
             SELECT COALESCE(SUM(amount), 0)
             FROM `tabSalary Detail`
@@ -64,14 +70,7 @@ def execute(filters=None):
               AND LOWER(salary_component) LIKE '%%leave%%'
         """, (ss.name,))[0][0] or 0
 
-
-        additional_salary = frappe.db.sql("""
-            SELECT COALESCE(SUM(amount), 0)
-            FROM `tabAdditional Salary`
-            WHERE employee = %s
-              AND payroll_date BETWEEN %s AND %s
-              AND docstatus = 1
-        """, (ss.employee, ss.start_date, ss.end_date))[0][0] or 0
+        # ───────── OT CALCULATION ─────────
         ot = frappe.db.sql("""
             SELECT
                 COALESCE(SUM(custom_normal_ot), 0) AS normal_ot,
@@ -85,20 +84,23 @@ def execute(filters=None):
             "employee": ss.employee
         }, as_dict=True)[0]
 
+        # OT Calculation Basic pay par base karti hai (30 din / 8 ghante)
         hourly_rate = flt(basic / 30 / 8) if basic else 0
         normal_ot_salary = flt(ot["normal_ot"] * hourly_rate * 1.25)
         holiday_ot_salary = flt(ot["holiday_ot"] * hourly_rate * 1.5)
 
+        # ───────── CALCULATIONS ─────────
+        # Net Salary base on payment days
         net_salary_payment_days = flt(
             (total_salary / 30) * payment_days
         ) if total_salary else 0
 
+        # Gross Pay = Payment Days ki salary + OT + Leave Salary
         gross_pay = flt(
             net_salary_payment_days +
             normal_ot_salary +
             holiday_ot_salary +
-            flt(leave_salary) +
-            flt(additional_salary)
+            flt(leave_salary)
         )
 
         row = {
@@ -111,7 +113,6 @@ def execute(filters=None):
             "basic": basic,
             "allowances": allowances,
             "leave_salary": flt(leave_salary),
-            "additional_salary": flt(additional_salary),
             "normal_ot_hours": flt(ot["normal_ot"]),
             "normal_ot_salary": normal_ot_salary,
             "holiday_ot_salary": holiday_ot_salary,
@@ -127,24 +128,28 @@ def execute(filters=None):
 
     return columns, data, {"totals": totals, "filters": filters}
 
-
 def get_columns():
     return [
         {"label": "Salary Slip", "fieldname": "salary_slip_id", "fieldtype": "Link", "options": "Salary Slip", "width": 140},
         {"label": "Employee", "fieldname": "employee", "fieldtype": "Link", "options": "Employee", "width": 120},
         {"label": "Employee Name", "fieldname": "employee_name", "width": 180},
+
         {"label": "Payment Days", "fieldname": "payment_days", "fieldtype": "Float", "precision": 1, "width": 100},
         {"label": "Leave Days", "fieldname": "leave_without_pay", "fieldtype": "Float", "precision": 1, "width": 100},
         {"label": "Absent Days", "fieldname": "absent_days", "fieldtype": "Float", "precision": 1, "width": 100},
+
         {"label": "Basic", "fieldname": "basic", "fieldtype": "Currency", "width": 120},
         {"label": "Allowances", "fieldname": "allowances", "fieldtype": "Currency", "width": 120},
-        {"label": "Additional Salary", "fieldname": "additional_salary", "fieldtype": "Currency", "width": 140},  # 👈 new column
+        {"label": "Leave Salary", "fieldname": "leave_salary", "fieldtype": "Currency", "width": 120},
+
         {"label": "Normal OT Hours", "fieldname": "normal_ot_hours", "fieldtype": "Float", "precision": 2, "width": 120},
         {"label": "Normal OT Salary", "fieldname": "normal_ot_salary", "fieldtype": "Currency", "width": 140},
         {"label": "Holiday OT Salary", "fieldname": "holiday_ot_salary", "fieldtype": "Currency", "width": 140},
+
         {"label": "Total Salary", "fieldname": "total_salary", "fieldtype": "Currency", "width": 130},
         {"label": "Gross Pay", "fieldname": "gross_pay", "fieldtype": "Currency", "width": 130},
         {"label": "Net Salary (Payment Days)", "fieldname": "net_salary_payment_days", "fieldtype": "Currency", "width": 170},
+
         {"label": "Total Deduction", "fieldname": "total_deduction", "fieldtype": "Currency", "width": 130},
         {"label": "Net Pay", "fieldname": "net_pay", "fieldtype": "Currency", "width": 130},
     ]
@@ -163,13 +168,10 @@ def get_salary_slips(filters):
 
     if filters.get("from_date"):
         query = query.where(salary_slip.start_date >= filters["from_date"])
-
     if filters.get("to_date"):
         query = query.where(salary_slip.end_date <= filters["to_date"])
-
     if filters.get("employee"):
         query = query.where(salary_slip.employee == filters["employee"])
-
     if filters.get("company"):
         query = query.where(salary_slip.company == filters["company"])
 
