@@ -24,7 +24,6 @@ def execute(filters=None):
         payment_days = min(flt(ss.payment_days), 30)
 
         # ───────── SALARY STRUCTURE ASSIGNMENT ─────────
-        # Yahan humne ss.end_date use kiya hai taake date overlap ka masla na ho
         ssa_list = frappe.get_all(
             "Salary Structure Assignment",
             filters={
@@ -39,7 +38,7 @@ def execute(filters=None):
                 "custom_telephone_allowance",
                 "custom_special_allowance",
                 "custom_other_allowance",
-                "custom_total_salary"  # Aapki btai hui field
+                "custom_total_salary"  
             ],
             order_by="from_date desc",
             limit=1
@@ -47,7 +46,7 @@ def execute(filters=None):
 
         ssa = ssa_list[0] if ssa_list else {}
 
-        # Basic aur Allowances fetch karna
+        # Basic and Allowances
         basic = flt(ssa.get("base"))
         allowances = (
             flt(ssa.get("custom_living_allowance")) +
@@ -57,7 +56,7 @@ def execute(filters=None):
             flt(ssa.get("custom_other_allowance"))
         )
 
-        # Total Salary direct SSA ki field se
+        # Total Salary directly from SSA
         total_salary = flt(ssa.get("custom_total_salary"))
 
         # ───────── LEAVE SALARY (From Salary Slip) ─────────
@@ -74,7 +73,7 @@ def execute(filters=None):
         ot = frappe.db.sql("""
             SELECT
                 COALESCE(SUM(custom_normal_ot), 0) AS normal_ot,
-                COALESCE(SUM(custom_holiday_ot), 0) AS holiday_ot
+                SUM(CASE WHEN custom_holiday_ot > 0 THEN 1 ELSE 0 END) AS holiday_ot_days
             FROM `tabAttendance`
             WHERE attendance_date BETWEEN %(from)s AND %(to)s
             AND employee = %(employee)s
@@ -84,22 +83,23 @@ def execute(filters=None):
             "employee": ss.employee
         }, as_dict=True)[0]
 
-        # Normal OT Salary = custom_total_normal_ot * (custom_total_salary / 30 / 8)
+        # Normal OT Salary = Normal OT Hours * (Total Salary / 30 / 8)
         normal_ot_salary = flt(
             ot["normal_ot"] * (total_salary / 30 / 8)
         ) if total_salary else 0
 
-        # Holiday OT Salary = custom_total_holiday_ot_days * 100
+        # Holiday OT Salary = Holiday OT Days * 100
         holiday_ot_salary = flt(
-            ot["holiday_ot"] * 100
+            ot["holiday_ot_days"] * 100
         )
+        
         # ───────── CALCULATIONS ─────────
-        # Net Salary base on payment days
+        # Net Salary based on payment days
         net_salary_payment_days = flt(
             (total_salary / 30) * payment_days
         ) if total_salary else 0
 
-        # Gross Pay = Payment Days ki salary + OT + Leave Salary
+        # Gross Pay = Payment Days Salary + OT + Leave Salary
         gross_pay = flt(
             net_salary_payment_days +
             normal_ot_salary +
@@ -132,6 +132,7 @@ def execute(filters=None):
 
     return columns, data, {"totals": totals, "filters": filters}
 
+
 def get_columns():
     return [
         {"label": "Salary Slip", "fieldname": "salary_slip_id", "fieldtype": "Link", "options": "Salary Slip", "width": 140},
@@ -157,6 +158,7 @@ def get_columns():
         {"label": "Total Deduction", "fieldname": "total_deduction", "fieldtype": "Currency", "width": 130},
         {"label": "Net Pay", "fieldname": "net_pay", "fieldtype": "Currency", "width": 130},
     ]
+
 
 def get_salary_slips(filters):
     query = (
