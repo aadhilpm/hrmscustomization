@@ -77,18 +77,22 @@ def execute(filters=None):
                 COALESCE(SUM(custom_holiday_ot), 0) AS holiday_ot
             FROM `tabAttendance`
             WHERE attendance_date BETWEEN %(from)s AND %(to)s
-              AND employee = %(employee)s
+            AND employee = %(employee)s
         """, {
             "from": ss.start_date,
             "to": ss.end_date,
             "employee": ss.employee
         }, as_dict=True)[0]
 
-        # OT Calculation Basic pay par base karti hai (30 din / 8 ghante)
-        hourly_rate = flt(basic / 30 / 8) if basic else 0
-        normal_ot_salary = flt(ot["normal_ot"] * hourly_rate * 1.25)
-        holiday_ot_salary = flt(ot["holiday_ot"] * hourly_rate * 1.5)
+        # Normal OT Salary = custom_total_normal_ot * (custom_total_salary / 30 / 8)
+        normal_ot_salary = flt(
+            ot["normal_ot"] * (total_salary / 30 / 8)
+        ) if total_salary else 0
 
+        # Holiday OT Salary = custom_total_holiday_ot_days * 100
+        holiday_ot_salary = flt(
+            ot["holiday_ot"] * 100
+        )
         # ───────── CALCULATIONS ─────────
         # Net Salary base on payment days
         net_salary_payment_days = flt(
