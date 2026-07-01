@@ -16,7 +16,8 @@ def execute(filters=None):
         return columns, data
 
     totals = frappe._dict({
-        "net_salary_payment_days": 0.0
+        "net_salary_payment_days": 0.0,
+        "additional_salary": 0.0  # Totals mein additional salary add ki
     })
 
     for ss in salary_slips:
@@ -59,6 +60,16 @@ def execute(filters=None):
         # Total Salary directly from SSA
         total_salary = flt(ssa.get("custom_total_salary"))
 
+        # ───────── ADDITIONAL SALARY (New Fetch) ─────────
+        # Isme har slip ke start_date aur end_date ke darmiyan ki submitted active payroll ki amount fetch hogi
+        additional_salary_amt = frappe.db.sql("""
+            SELECT COALESCE(SUM(amount), 0)
+            FROM `tabAdditional Salary`
+            WHERE employee = %s
+              AND docstatus = 1
+              AND payroll_date BETWEEN %s AND %s
+        """, (ss.employee, ss.start_date, ss.end_date))[0][0] or 0
+
         # ───────── LEAVE SALARY (From Salary Slip) ─────────
         leave_salary = frappe.db.sql("""
             SELECT COALESCE(SUM(amount), 0)
@@ -99,12 +110,13 @@ def execute(filters=None):
             (total_salary / 30) * payment_days
         ) if total_salary else 0
 
-        # Gross Pay = Payment Days Salary + OT + Leave Salary
+        # Gross Pay = Payment Days Salary + OT + Leave Salary + Additional Salary
         gross_pay = flt(
             net_salary_payment_days +
             normal_ot_salary +
             holiday_ot_salary +
-            flt(leave_salary)
+            flt(leave_salary) +
+            flt(additional_salary_amt) # Gross pay mein add kiya
         )
 
         row = {
@@ -116,6 +128,7 @@ def execute(filters=None):
             "absent_days": flt(ss.absent_days),
             "basic": basic,
             "allowances": allowances,
+            "additional_salary": flt(additional_salary_amt), # Row data mein inject kiya
             "leave_salary": flt(leave_salary),
             "normal_ot_hours": flt(ot["normal_ot"]),
             "normal_ot_salary": normal_ot_salary,
@@ -129,6 +142,7 @@ def execute(filters=None):
 
         data.append(row)
         totals.net_salary_payment_days += net_salary_payment_days
+        totals.additional_salary += flt(additional_salary_amt)
 
     return columns, data, {"totals": totals, "filters": filters}
 
@@ -145,6 +159,7 @@ def get_columns():
 
         {"label": "Basic", "fieldname": "basic", "fieldtype": "Currency", "width": 120},
         {"label": "Allowances", "fieldname": "allowances", "fieldtype": "Currency", "width": 120},
+        {"label": "Additional Salary", "fieldname": "additional_salary", "fieldtype": "Currency", "width": 140}, # Naya column add kiya
         {"label": "Leave Salary", "fieldname": "leave_salary", "fieldtype": "Currency", "width": 120},
 
         {"label": "Normal OT Hours", "fieldname": "normal_ot_hours", "fieldtype": "Float", "precision": 2, "width": 120},
