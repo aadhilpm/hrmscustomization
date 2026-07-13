@@ -327,6 +327,11 @@ def get_conditions(filters):
 	match_conditions = build_match_conditions("GL Entry")
 
 	if match_conditions:
+		# build_match_conditions() returns conditions using the full table name
+		# (`tabGL Entry`), but this report's query aliases GL Entry as `gle`.
+		# Without this fix, users with a User Permission set on a linked
+		# doctype (e.g. Company) get: "Unknown column 'tabGL Entry.xxx' in 'WHERE'"
+		match_conditions = match_conditions.replace("`tabGL Entry`", "gle")
 		conditions.append(match_conditions)
 
 	accounting_dimensions = get_accounting_dimensions(as_list=False)
