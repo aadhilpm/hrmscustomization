@@ -64,6 +64,13 @@ def get_columns():
             "width": 100,
             "precision": 2
         },
+        {
+            "label": _("Expected Working Hours"),
+            "fieldname": "expected_working_hours",
+            "fieldtype": "Float",
+            "width": 140,
+            "precision": 2
+        },
     ]
     
     return columns
@@ -90,6 +97,9 @@ def get_data(filters):
         ORDER BY a.attendance_date DESC, a.employee
     """, as_dict=True)
     
+    total_working_hours = 0
+    total_expected_hours = 0
+    
     # For each attendance record, get the first and last checkin times
     for record in attendance_data:
         # Get all checkins for this employee on this date
@@ -113,6 +123,27 @@ def get_data(filters):
         else:
             record['in_time'] = None
             record['out_time'] = None
+        
+        # Expected working hours: 8 hours per day, 0 on Holiday
+        expected_hours = 0 if record.get("status") == "Holiday" else 8
+        record['expected_working_hours'] = expected_hours
+        
+        total_working_hours += record.get('working_hours') or 0
+        total_expected_hours += expected_hours
+    
+    # Append total row at the end
+    if attendance_data:
+        attendance_data.append({
+            "employee": "",
+            "employee_name": _("Total"),
+            "attendance_date": None,
+            "in_time": None,
+            "out_time": None,
+            "shift": None,
+            "status": "",
+            "working_hours": total_working_hours,
+            "expected_working_hours": total_expected_hours
+        })
     
     return attendance_data
 
