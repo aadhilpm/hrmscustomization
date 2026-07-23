@@ -73,6 +73,12 @@ def get_columns():
             "precision": 2,
             "width": 130,
         },
+        {
+            "label": "Balance Amount",
+            "fieldname": "valuation_rate",
+            "fieldtype": "Currency",
+            "width": 120,
+        },
     ]
 
 
@@ -86,6 +92,42 @@ def get_conditions(filters):
         conditions += " AND item.item_group = %(item_group)s"
 
     return conditions
+
+
+def get_valuation_rates(filters):
+    """
+    Returns {item_code: valuation_rate} using the valuation_rate
+    of the latest (chronologically last) Stock Ledger Entry for
+    each item, up to filters.to_date. Same logic Frappe's own
+    Stock Balance report uses (last SLE wins).
+    """
+
+    conditions = ""
+    if filters.get("to_date"):
+        conditions += " AND sle.posting_date <= %(to_date)s"
+
+    sle_entries = frappe.db.sql(
+        f"""
+        SELECT
+            sle.item_code,
+            sle.valuation_rate
+        FROM `tabStock Ledger Entry` sle
+        WHERE
+            sle.docstatus < 2
+            AND sle.is_cancelled = 0
+            {conditions}
+        ORDER BY sle.posting_datetime ASC, sle.creation ASC
+        """,
+        filters,
+        as_dict=True,
+    )
+
+    valuation_map = {}
+    for entry in sle_entries:
+        # last entry per item_code overwrites earlier ones
+        valuation_map[entry.item_code] = entry.valuation_rate
+
+    return valuation_map
 
 
 def get_data(filters):
@@ -203,6 +245,12 @@ def get_data(filters):
     mi_map = {d.item_code: d.qty for d in mi_qty}
 
     # -----------------------------------------
+    # Valuation Rate (latest SLE rate per item)
+    # -----------------------------------------
+
+    valuation_map = get_valuation_rates(filters)
+
+    # -----------------------------------------
     # Build Report
     # -----------------------------------------
 
@@ -217,6 +265,8 @@ def get_data(filters):
 
         balance = pr + mr - mi
 
+        valuation_rate = valuation_map.get(item.name, 0) or 0
+
         data.append(
             {
                 "item_code": item.name,
@@ -228,7 +278,34 @@ def get_data(filters):
                 "material_receipt_qty": round(mr, 2),
                 "material_issue_qty": round(mi, 2),
                 "balance_qty": round(balance, 2),
+                "valuation_rate": round(valuation_rate, 2),
             }
         )
+    total_po_qty = 0
+    total_pr_qty = 0
+    total_mr_qty = 0
+    total_mi_qty = 0
+    total_balance_qty = 0
+    total_balance_amount = 0
 
+    for row in data:
+        total_po_qty += row.get("purchase_order_qty", 0)
+        total_pr_qty += row.get("purchase_receipt_qty", 0)
+        total_mr_qty += row.get("material_receipt_qty", 0)
+        total_mi_qty += row.get("material_issue_qty", 0)
+        total_balance_qty += row.get("balance_qty", 0)
+        total_balance_amount += row.get("valuation_rate", 0)
+
+    data.append(
+        {
+            "item_code": "Total",
+            "purchase_order_qty": round(total_po_qty, 2),
+            "purchase_receipt_qty": round(total_pr_qty, 2),
+            "material_receipt_qty": round(total_mr_qty, 2),
+            "material_issue_qty": round(total_mi_qty, 2),
+            "balance_qty": round(total_balance_qty, 2),
+            "valuation_rate": round(total_balance_amount, 2),
+            "bold": 1,
+        }
+    )
     return data

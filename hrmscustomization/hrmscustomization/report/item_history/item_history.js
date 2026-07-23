@@ -17,7 +17,7 @@ frappe.query_reports["Item History"] = {
             label: __("From Date"),
             fieldtype: "Date",
             reqd: 1,
-            default: frappe.datetime.month_start()
+			default: frappe.datetime.year_start()
         },
         {
             fieldname: "to_date",
