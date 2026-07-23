@@ -130,6 +130,41 @@ def get_valuation_rates(filters):
     return valuation_map
 
 
+def get_balance_qty(filters):
+    """
+    Returns {item_code: balance_qty} the same way the core Frappe
+    Stock Balance report computes bal_qty — by summing actual_qty
+    from every Stock Ledger Entry (across all warehouses) up to
+    filters.to_date.
+    """
+
+    conditions = ""
+    if filters.get("to_date"):
+        conditions += " AND sle.posting_date <= %(to_date)s"
+
+    sle_entries = frappe.db.sql(
+        f"""
+        SELECT
+            sle.item_code,
+            SUM(sle.actual_qty) AS qty
+        FROM `tabStock Ledger Entry` sle
+        WHERE
+            sle.docstatus < 2
+            AND sle.is_cancelled = 0
+            {conditions}
+        GROUP BY sle.item_code
+        """,
+        filters,
+        as_dict=True,
+    )
+
+    balance_map = {}
+    for entry in sle_entries:
+        balance_map[entry.item_code] = entry.qty
+
+    return balance_map
+
+
 def get_data(filters):
 
     conditions = get_conditions(filters)
@@ -251,6 +286,12 @@ def get_data(filters):
     valuation_map = get_valuation_rates(filters)
 
     # -----------------------------------------
+    # Balance Qty (same logic as Stock Balance report)
+    # -----------------------------------------
+
+    balance_qty_map = get_balance_qty(filters)
+
+    # -----------------------------------------
     # Build Report
     # -----------------------------------------
 
@@ -263,7 +304,7 @@ def get_data(filters):
         mr = mr_map.get(item.name, 0) or 0
         mi = mi_map.get(item.name, 0) or 0
 
-        balance = pr + mr - mi
+        balance = balance_qty_map.get(item.name, 0) or 0
 
         valuation_rate = valuation_map.get(item.name, 0) or 0
 
