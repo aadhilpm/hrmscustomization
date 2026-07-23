@@ -74,11 +74,17 @@ def get_columns():
             "width": 130,
         },
         {
-            "label": "Balance Amount",
+            "label": "Balance Rate",
             "fieldname": "valuation_rate",
             "fieldtype": "Currency",
             "width": 120,
         },
+        {
+            "label": "Balance Amount",
+            "fieldname": "balance_amount",
+            "fieldtype": "Currency",
+            "width": 120,
+        }
     ]
 
 
@@ -320,6 +326,7 @@ def get_data(filters):
                 "material_issue_qty": round(mi, 2),
                 "balance_qty": round(balance, 2),
                 "valuation_rate": round(valuation_rate, 2),
+                "balance_amount": round(balance * valuation_rate, 2),
             }
         )
     total_po_qty = 0
@@ -327,6 +334,7 @@ def get_data(filters):
     total_mr_qty = 0
     total_mi_qty = 0
     total_balance_qty = 0
+    total_balance_rate = 0
     total_balance_amount = 0
 
     for row in data:
@@ -335,7 +343,8 @@ def get_data(filters):
         total_mr_qty += row.get("material_receipt_qty", 0)
         total_mi_qty += row.get("material_issue_qty", 0)
         total_balance_qty += row.get("balance_qty", 0)
-        total_balance_amount += row.get("valuation_rate", 0)
+        total_balance_rate += row.get("valuation_rate", 0)
+        total_balance_amount += row.get("balance_amount", 0)
 
     data.append(
         {
@@ -345,7 +354,8 @@ def get_data(filters):
             "material_receipt_qty": round(total_mr_qty, 2),
             "material_issue_qty": round(total_mi_qty, 2),
             "balance_qty": round(total_balance_qty, 2),
-            "valuation_rate": round(total_balance_amount, 2),
+            "valuation_rate": round(total_balance_rate, 2),
+            "balance_amount": round(total_balance_amount, 2),
             "bold": 1,
         }
     )
