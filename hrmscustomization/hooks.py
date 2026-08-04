@@ -47,6 +47,7 @@ doctype_js = {
     # "Leave Application" : "public/js/leave_application.js",
     "Salary Slip" : "public/js/salary_slip.js",
     "Employee" : "public/js/employee.js",
+    "Stock Entry" : "public/js/custom.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
@@ -152,7 +153,9 @@ fixtures = [
                 "Leave Encashment-custom_employee_leaving_company",
                 "Leave Encashment-custom_is_employee_going_on_vacation",
                 "Overtime Approval Request-custom_company",
-                "Salary Structure-custom_leave_salary_formula"
+                "Salary Structure-custom_leave_salary_formula",
+                "Stock Entry-custom_reason_code",
+                "Stock Entry-custom_account",
             ]]
         ]
     },
