@@ -204,7 +204,8 @@ scheduler_events = {
 
 override_doctype_class = {
     "Leave Encashment": 
-        "hrmscustomization.hrms_overrides.leave_encashment.LeaveEncashmentOverride"
+        "hrmscustomization.hrms_overrides.leave_encashment.LeaveEncashmentOverride",
+    "Landed Cost Voucher": "hrmscustomization.hrms_overrides.landed_cost_voucher.CustomLandedCostVoucher"
 }
 
 
