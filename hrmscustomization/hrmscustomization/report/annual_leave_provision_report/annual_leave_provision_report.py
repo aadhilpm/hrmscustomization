@@ -1,4 +1,3 @@
-
 from itertools import groupby
 
 import frappe
@@ -39,6 +38,7 @@ def get_columns() -> list[dict]:
         {"label": "Leave Taken Amount", "fieldname": "leave_taken_amount", "fieldtype": "Currency", "width": 85},
         {"label": "Monthly Accural Days", "fieldname": "monthly_accural_days", "fieldtype": "Float", "width": 85},
         {"label": "Monthly Accural Amount", "fieldname": "monthly_accural_amount", "fieldtype": "Currency", "width": 85},
+        {"label": "Allocated Leaves", "fieldname": "allocated_leaves", "fieldtype": "Float", "width": 100},
         {"label": "Closing Balance Days", "fieldname": "closing_balance", "fieldtype": "Float", "width": 120},
         {"label": "Closing Balance Amount", "fieldname": "closing_balance_amount", "fieldtype": "Currency", "width": 120},
 		# {"label": _("Closing Balance"),"fieldtype": "float","fieldname": "closing_balance","width": 150,},
@@ -57,8 +57,7 @@ def get_data(filters: Filters) -> list:
 
     for employee in active_employees:
         accural_basis = (
-            flt(frappe.get_value("Salary Structure Assignment", {"employee": employee.name}, "base"))
-            + flt(frappe.get_value("Salary Structure Assignment", {"employee": employee.name}, "custom_hra"))
+            flt(frappe.get_value("Salary Structure Assignment", {"employee": employee.name}, "custom_total_salary"))
         )
         amount_per_day = flt(accural_basis) / 30 if accural_basis else 0
 
@@ -110,6 +109,17 @@ def get_data(filters: Filters) -> list:
 
         leave_taken_amount = amount_per_day * leave_taken
         opening_amount = amount_per_day * opening
+
+        # Fetch latest submitted Leave Adjustment within the selected date range
+        leave_adjustment = get_leave_adjustment(employee.name, "Annual Leave", filters)
+
+        if leave_adjustment:
+            allocated_leaves = flt(leave_adjustment.allocated_leaves)
+            closing_balance = flt(leave_adjustment.leaves_after_adjustment)
+        else:
+            allocated_leaves = 0
+            closing_balance = flt(closing_balance, precision)
+
         closing_balance_amount = closing_balance * amount_per_day if closing_balance else 0
 
         data.append({
@@ -122,13 +132,14 @@ def get_data(filters: Filters) -> list:
             "leaves_expired": flt(expired_leaves, precision),
             "opening_balance": flt(opening, precision),
             "leaves_taken": flt(leaves_taken, precision),
-            "closing_balance": flt(closing_balance, precision),
+            "closing_balance": closing_balance,
             "opening_days": opening,
             "opening_amount": opening_amount,
             "leave_taken": leave_taken,
             "leave_taken_amount": leave_taken_amount,
             "monthly_accural_days": monthly_accural_days,
             "monthly_accural_amount": monthly_accural_amount,
+            "allocated_leaves": allocated_leaves,
             "closing_balance_amount": closing_balance_amount,
         })
 
@@ -158,6 +169,25 @@ def get_employees(filters: Filters) -> list[dict]:
 		query = query.where(Employee.status == filters.get("employee_status"))
 
 	return query.run(as_dict=True)
+
+
+def get_leave_adjustment(employee: str, leave_type: str, filters: Filters) -> dict | None:
+	"""Get the latest submitted Leave Adjustment for the employee/leave type,
+	restricted to the selected date range (posting_date <= to_date)."""
+	adjustment = frappe.get_all(
+		"Leave Adjustment",
+		filters={
+			"employee": employee,
+			"leave_type": leave_type,
+			"docstatus": 1,
+			"posting_date": ["<=", filters.to_date],
+		},
+		fields=["name", "posting_date", "allocated_leaves", "leaves_after_adjustment"],
+		order_by="posting_date desc, creation desc",
+		limit=1,
+	)
+
+	return adjustment[0] if adjustment else None
 
 
 def get_opening_balance(
