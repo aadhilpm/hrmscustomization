@@ -185,6 +185,10 @@ doc_events = {
     "Leave Encashment": {
         "before_validate": "hrmscustomization.events.leave_encashment.cap_encashment_days",
     },
+    "Stock Entry": {
+        "before_validate": "hrmscustomization.hrms_overrides.stock_entry.cache_manual_rates",
+        "validate": "hrmscustomization.hrms_overrides.stock_entry.enforce_manual_rate",
+    },
     # "*": {
     #     "onload": "hrmscustomization.hrms_overrides.patches.override_all"
     # }
