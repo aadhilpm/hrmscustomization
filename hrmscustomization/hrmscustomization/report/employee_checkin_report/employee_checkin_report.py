@@ -144,8 +144,17 @@ def get_data(filters):
         
         record['lunch_hours'] = lunch_hours
         
-        # Expected working hours: 8 hours per day, 0 on Holiday
-        expected_hours = 0 if record.get("status") == "Holiday" else 8
+        # Expected working hours: Thursday = 6, Saturday = 5, rest = 8, 0 on Holiday
+        if record.get("status") == "Holiday":
+            expected_hours = 0
+        else:
+            weekday = getdate(record.get("attendance_date")).weekday()  # Mon=0 ... Sun=6
+            if weekday == 3:  # Thursday
+                expected_hours = 6
+            elif weekday == 5:  # Saturday
+                expected_hours = 5
+            else:
+                expected_hours = 8
         record['expected_working_hours'] = expected_hours
         
         total_working_hours += record.get('working_hours') or 0
