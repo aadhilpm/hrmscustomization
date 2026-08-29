@@ -1,6 +1,6 @@
 import frappe
 from frappe import _
-from frappe.utils import getdate, formatdate
+from frappe.utils import getdate, formatdate, time_diff_in_hours
 
 
 def execute(filters=None):
@@ -45,6 +45,13 @@ def get_columns():
             "width": 100
         },
         {
+            "label": _("Lunch Hours"),
+            "fieldname": "lunch_hours",
+            "fieldtype": "Float",
+            "width": 100,
+            "precision": 2
+        },
+        {
             "label": _("Shift"),
             "fieldname": "shift",
             "fieldtype": "Link",
@@ -78,7 +85,6 @@ def get_columns():
 
 def get_data(filters):
     """Fetch attendance data with employee checkin details"""
-    from frappe.utils import getdate, time_diff_in_hours
     
     # Get attendance records
     conditions = get_conditions(filters)
@@ -99,13 +105,15 @@ def get_data(filters):
     
     total_working_hours = 0
     total_expected_hours = 0
+    total_lunch_hours = 0
     
     # For each attendance record, get the first and last checkin times
     for record in attendance_data:
-        # Get all checkins for this employee on this date
+        # Get all checkins for this employee on this date, along with log_type (IN/OUT)
         checkins = frappe.db.sql("""
             SELECT 
-                time
+                time,
+                log_type
             FROM `tabEmployee Checkin`
             WHERE employee = %(employee)s
                 AND DATE(time) = %(date)s
@@ -124,12 +132,25 @@ def get_data(filters):
             record['in_time'] = None
             record['out_time'] = None
         
+        # Lunch hours: sum of gaps between an OUT and the next IN
+        # (i.e. any break in the middle of the day, excluding the very first IN and the very last OUT)
+        lunch_hours = 0
+        for i in range(len(checkins) - 1):
+            current_log = checkins[i]
+            next_log = checkins[i + 1]
+            
+            if current_log.get('log_type') == 'OUT' and next_log.get('log_type') == 'IN':
+                lunch_hours += time_diff_in_hours(next_log['time'], current_log['time'])
+        
+        record['lunch_hours'] = lunch_hours
+        
         # Expected working hours: 8 hours per day, 0 on Holiday
         expected_hours = 0 if record.get("status") == "Holiday" else 8
         record['expected_working_hours'] = expected_hours
         
         total_working_hours += record.get('working_hours') or 0
         total_expected_hours += expected_hours
+        total_lunch_hours += lunch_hours
     
     # Append total row at the end
     if attendance_data:
@@ -139,6 +160,7 @@ def get_data(filters):
             "attendance_date": None,
             "in_time": None,
             "out_time": None,
+            "lunch_hours": total_lunch_hours,
             "shift": None,
             "status": "",
             "working_hours": total_working_hours,
