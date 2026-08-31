@@ -2,15 +2,35 @@ from itertools import groupby
 
 import frappe
 from frappe import _
+from frappe.query_builder.functions import Sum
 from frappe.utils import add_days, cint, flt, getdate
 
 from hrms.hr.doctype.leave_allocation.leave_allocation import get_previous_allocation
-from hrms.hr.doctype.leave_application.leave_application import (
-	get_leave_balance_on,
-	get_leaves_for_period,
-)
+from hrms.hr.doctype.leave_application.leave_application import get_leaves_for_period
 
 Filters = frappe._dict
+
+
+def get_leave_balance_on_custom(employee: str, leave_type: str, on_date) -> float:
+	"""Live (non-cached) leave balance as of a given date.
+
+	Replaces hrms' get_leave_balance_on(), which caches results and can
+	show stale data right after a Leave Allocation is cancelled/amended.
+	Sums Leave Ledger Entry rows directly from the database instead.
+	"""
+	ledger = frappe.qb.DocType("Leave Ledger Entry")
+	result = (
+		frappe.qb.from_(ledger)
+		.select(Sum(ledger.leaves))
+		.where(
+			(ledger.docstatus == 1)
+			& (ledger.employee == employee)
+			& (ledger.leave_type == leave_type)
+			& (ledger.from_date <= on_date)
+		)
+	).run()
+
+	return flt(result[0][0]) if result and result[0][0] else 0
 
 
 def execute(filters: Filters | None = None) -> tuple:
@@ -85,6 +105,17 @@ def get_data(filters: Filters) -> list:
             new_allocation, expired_leaves, carry_forwarded_leaves = get_allocated_and_expired_leaves(
                 filters.from_date, filters.to_date, employee.name, leave_type
             )
+
+            # Ledger's "leaves" figure can go stale if a submitted Leave Allocation's
+            # amount is edited later without cancel/amend. Override with the live,
+            # current value straight from the Leave Allocation doctype when one exists
+            # for this period.
+            live_new_allocation = get_live_allocated_leaves(
+                employee.name, leave_type, filters
+            )
+            if live_new_allocation:
+                new_allocation = live_new_allocation
+
             opening = get_opening_balance(employee.name, leave_type, filters, carry_forwarded_leaves)
 
             leave_alloc += flt(new_allocation, precision)
@@ -171,6 +202,31 @@ def get_employees(filters: Filters) -> list[dict]:
 	return query.run(as_dict=True)
 
 
+def get_live_allocated_leaves(employee: str, leave_type: str, filters: Filters) -> float:
+	"""Live "New Leaves Allocated" value straight from the current submitted
+	Leave Allocation doctype for the selected period (overlapping from/to date).
+
+	This avoids relying on the Leave Ledger Entry's "leaves" figure, which can
+	go stale if someone edits an already-submitted allocation's amount without
+	properly cancelling/amending it (ledger entries are not auto-corrected then).
+	"""
+	allocation = frappe.get_all(
+		"Leave Allocation",
+		filters={
+			"employee": employee,
+			"leave_type": leave_type,
+			"docstatus": 1,
+			"from_date": ["<=", filters.to_date],
+			"to_date": [">=", filters.from_date],
+		},
+		fields=["name", "new_leaves_allocated"],
+		order_by="to_date desc, creation desc",
+		limit=1,
+	)
+
+	return flt(allocation[0].new_leaves_allocated) if allocation else 0
+
+
 def get_leave_adjustment(employee: str, leave_type: str, filters: Filters) -> dict | None:
 	"""Get the latest submitted Leave Adjustment for the employee/leave type,
 	restricted to the selected date range (posting_date <= to_date)."""
@@ -208,8 +264,8 @@ def get_opening_balance(
 		# then opening balance should only consider carry forwarded leaves
 		opening_balance = carry_forwarded_leaves
 	else:
-		# else directly get leave balance on the previous day
-		opening_balance = get_leave_balance_on(employee, leave_type, opening_balance_date)
+		# else directly get leave balance on the previous day (live, non-cached)
+		opening_balance = get_leave_balance_on_custom(employee, leave_type, opening_balance_date)
 
 	return opening_balance
 
