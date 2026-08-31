@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 from frappe.utils import getdate, formatdate, time_diff_in_hours
+from datetime import datetime, timedelta
 
 
 def execute(filters=None):
@@ -47,9 +48,8 @@ def get_columns():
         {
             "label": _("Lunch Hours"),
             "fieldname": "lunch_hours",
-            "fieldtype": "Float",
-            "width": 100,
-            "precision": 2
+            "fieldtype": "Time",
+            "width": 100
         },
         {
             "label": _("Shift"),
@@ -134,15 +134,17 @@ def get_data(filters):
         
         # Lunch hours: sum of gaps between an OUT and the next IN
         # (i.e. any break in the middle of the day, excluding the very first IN and the very last OUT)
-        lunch_hours = 0
+        lunch_seconds = 0
         for i in range(len(checkins) - 1):
             current_log = checkins[i]
             next_log = checkins[i + 1]
             
             if current_log.get('log_type') == 'OUT' and next_log.get('log_type') == 'IN':
-                lunch_hours += time_diff_in_hours(next_log['time'], current_log['time'])
+                lunch_seconds += time_diff_in_hours(next_log['time'], current_log['time']) * 3600
         
-        record['lunch_hours'] = lunch_hours
+        lunch_seconds = int(lunch_seconds)
+        # Convert seconds into a time object so it displays as HH:MM:SS, same as Time In/Out
+        record['lunch_hours'] = (datetime.min + timedelta(seconds=lunch_seconds)).time()
         
         # Expected working hours: Thursday = 6, Saturday = 5, rest = 8, 0 on Holiday
         if record.get("status") == "Holiday":
@@ -159,7 +161,7 @@ def get_data(filters):
         
         total_working_hours += record.get('working_hours') or 0
         total_expected_hours += expected_hours
-        total_lunch_hours += lunch_hours
+        total_lunch_hours += lunch_seconds
     
     # Append total row at the end
     if attendance_data:
@@ -169,7 +171,7 @@ def get_data(filters):
             "attendance_date": None,
             "in_time": None,
             "out_time": None,
-            "lunch_hours": total_lunch_hours,
+            "lunch_hours": (datetime.min + timedelta(seconds=int(total_lunch_hours) % 86400)).time(),
             "shift": None,
             "status": "",
             "working_hours": total_working_hours,
