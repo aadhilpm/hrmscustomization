@@ -1,0 +1,191 @@
+<div class="ar-detail-print-wrapper">
+    <style>
+        .ar-detail-print-wrapper {
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #2d3748;
+            font-size: 10.5px;
+            padding: 10px;
+        }
+        .ar-detail-print-wrapper .letter-head {
+            margin-bottom: 20px;
+            border-bottom: 2px solid #edf2f7;
+            padding-bottom: 10px;
+        }
+        .ar-detail-print-wrapper .letter-footer {
+            margin-top: 20px;
+            border-top: 2px solid #edf2f7;
+            padding-top: 10px;
+        }
+        .ar-detail-print-wrapper .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 15px;
+            background: #f7fafc;
+            padding: 12px 16px;
+            border-radius: 6px;
+            border-left: 4px solid #3182ce;
+        }
+        .ar-detail-print-wrapper .report-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a202c;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .ar-detail-print-wrapper .company-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 2px;
+        }
+        .ar-detail-print-wrapper .report-meta {
+            font-size: 10px;
+            color: #718096;
+            text-align: right;
+        }
+        .ar-detail-print-wrapper table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 5px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+        .ar-detail-print-wrapper th {
+            background-color: #ebf8ff;
+            color: #2b6cb0;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 9px;
+            letter-spacing: 0.3px;
+            padding: 6px 8px;
+            border-bottom: 2px solid #bee3f8;
+            border-right: 1px solid #e2e8f0;
+            text-align: left;
+        }
+        .ar-detail-print-wrapper th:last-child,
+        .ar-detail-print-wrapper td:last-child {
+            border-right: none;
+        }
+        .ar-detail-print-wrapper td {
+            padding: 5px 8px;
+            border-bottom: 1px solid #edf2f7;
+            border-right: 1px solid #edf2f7;
+            color: #4a5568;
+        }
+        .ar-detail-print-wrapper tr:nth-child(even) td {
+            background-color: #f7fafc;
+        }
+        .ar-detail-print-wrapper tr.bold-row td {
+            font-weight: 700;
+            background-color: #ebf8ff !important;
+            color: #1a202c;
+        }
+        .ar-detail-print-wrapper .text-right {
+            text-align: right;
+            white-space: nowrap;
+        }
+        .ar-detail-print-wrapper .text-center {
+            text-align: center;
+        }
+        @media print {
+            .ar-detail-print-wrapper { padding: 0; }
+            .ar-detail-print-wrapper tr:nth-child(even) td { background-color: #f7fafc !important; -webkit-print-color-adjust: exact; }
+            .ar-detail-print-wrapper tr.bold-row td { background-color: #ebf8ff !important; -webkit-print-color-adjust: exact; }
+            .ar-detail-print-wrapper th { background-color: #ebf8ff !important; -webkit-print-color-adjust: exact; }
+        }
+    </style>
+
+    <!-- Direct Letter Head Render -->
+    {% if (frappe.boot.letter_heads && Object.keys(frappe.boot.letter_heads).length) { %}
+        <div class="letter-head">
+            {%= frappe.boot.letter_heads[Object.keys(frappe.boot.letter_heads)[0]].header %}
+        </div>
+    {% } %}
+
+    <div class="report-header">
+        <div>
+            <div class="company-title">{%= (filters && filters.company) || "Company" %}</div>
+            <h2 class="report-title">{%= __("Accounts Receivable Report") %}</h2>
+        </div>
+        <div class="report-meta">
+            <div><strong>{%= __("Report Date") %}:</strong> {%= (filters && filters.report_date) || frappe.datetime.get_today() %}</div>
+            <div><strong>{%= __("Ageing Based On") %}:</strong> {%= (filters && filters.ageing_based_on) || "Due Date" %}</div>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 3%;" class="text-center">#</th>
+                <th style="width: 16%;">{%= __("Party") %}</th>
+                <th style="width: 10%;">{%= __("Voucher No") %}</th>
+                <th class="text-center">{%= __("Posting Date") %}</th>
+                <th class="text-center">{%= __("Due Date") %}</th>
+                <th class="text-center">{%= __("Age") %}</th>
+                <th class="text-right">{%= __("Invoiced") %}</th>
+                <th class="text-right">{%= __("Paid") %}</th>
+                <th class="text-right">{%= __("0-30") %}</th>
+                <th class="text-right">{%= __("31-60") %}</th>
+                <th class="text-right">{%= __("61-90") %}</th>
+                <th class="text-right">{%= __("91-120") %}</th>
+                <th class="text-right">{%= __("121+") %}</th>
+                <th class="text-right" style="background-color: #bee3f8;">{%= __("Outstanding") %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if (data && data.length) { %}
+                {% var sr = 0; %}
+                {% for (var i = 0; i < data.length; i++) { %}
+                    {% var row = data[i]; %}
+                    {% if (row && (row.party || row.outstanding || row.bold)) { %}
+                        {% if (!row.bold) { sr++; } %}
+                        <tr class="{%= row.bold ? 'bold-row' : '' %}">
+                            <td class="text-center">{%= row.bold ? "" : sr %}</td>
+                            <td>
+                                {% if (row.bold) { %}
+                                    {%= row.party || __("Total") %}
+                                {% } else { %}
+                                    <strong>{%= row.customer_name || row.supplier_name || row.party %}</strong>
+                                    {% if ((row.customer_name || row.supplier_name) && row.party != (row.customer_name || row.supplier_name)) { %}
+                                        <br><small style="color: #a0aec0;">{%= row.party %}</small>
+                                    {% } %}
+                                {% } %}
+                            </td>
+                            <td>{%= row.voucher_no || "" %}</td>
+                            <td class="text-center">{%= row.posting_date ? frappe.datetime.str_to_user(row.posting_date) : "" %}</td>
+                            <td class="text-center">{%= row.due_date ? frappe.datetime.str_to_user(row.due_date) : "" %}</td>
+                            <td class="text-center">{%= row.age || "" %}</td>
+                            <td class="text-right">{%= format_currency(row.invoiced, row.currency) %}</td>
+                            <td class="text-right">{%= format_currency(row.paid, row.currency) %}</td>
+                            <td class="text-right">{%= format_currency(row.range1, row.currency) %}</td>
+                            <td class="text-right">{%= format_currency(row.range2, row.currency) %}</td>
+                            <td class="text-right">{%= format_currency(row.range3, row.currency) %}</td>
+                            <td class="text-right">{%= format_currency(row.range4, row.currency) %}</td>
+                            <td class="text-right">{%= format_currency(row.range5, row.currency) %}</td>
+                            <td class="text-right" style="font-weight: 600; color: #e53e3e;">
+                                {%= format_currency(row.outstanding, row.currency) %}
+                            </td>
+                        </tr>
+                    {% } %}
+                {% } %}
+            {% } else { %}
+                <tr>
+                    <td colspan="14" class="text-center" style="padding: 20px; color: #a0aec0;">
+                        {%= __("No records found") %}
+                    </td>
+                </tr>
+            {% } %}
+        </tbody>
+    </table>
+
+    <!-- Direct Letter Footer Render -->
+    {% if (frappe.boot.letter_heads && Object.keys(frappe.boot.letter_heads).length) { %}
+        <div class="letter-footer">
+            {%= frappe.boot.letter_heads[Object.keys(frappe.boot.letter_heads)[0]].footer %}
+        </div>
+    {% } %}
+</div>
