@@ -132,7 +132,6 @@ doctype_js = {
 
 # DocType Class
 # ---------------
-# Override standard doctype classes
 
 # Fixtures
 fixtures = [
