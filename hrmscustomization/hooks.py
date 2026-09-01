@@ -156,6 +156,7 @@ fixtures = [
                 "Salary Structure-custom_leave_salary_formula",
                 "Stock Entry-custom_reason_code",
                 "Stock Entry-custom_account",
+                "Stock Entry-custom_tank",
             ]]
         ]
     },
