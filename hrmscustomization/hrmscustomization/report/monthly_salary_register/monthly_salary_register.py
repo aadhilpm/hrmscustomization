@@ -84,7 +84,7 @@ def execute(filters=None):
         ot = frappe.db.sql("""
             SELECT
                 COALESCE(SUM(custom_normal_ot), 0) AS normal_ot,
-                SUM(CASE WHEN custom_holiday_ot > 0 THEN 1 ELSE 0 END) AS holiday_ot_days
+                COALESCE(SUM(CASE WHEN custom_holiday_ot > 0 THEN 1 ELSE 0 END), 0) AS holiday_ot_days
             FROM `tabAttendance`
             WHERE attendance_date BETWEEN %(from)s AND %(to)s
             AND employee = %(employee)s
