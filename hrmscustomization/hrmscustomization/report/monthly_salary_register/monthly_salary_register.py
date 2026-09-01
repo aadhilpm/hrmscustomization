@@ -24,7 +24,6 @@ def execute(filters=None):
         # ───────── PAYMENT DAYS (CAP AT 30) ─────────
         payment_days = min(flt(ss.payment_days), 30)
 
-        # ───────── SALARY STRUCTURE ASSIGNMENT ─────────
         ssa_list = frappe.get_all(
             "Salary Structure Assignment",
             filters={
@@ -34,11 +33,14 @@ def execute(filters=None):
             },
             fields=[
                 "base",
+                "custom_hra",
                 "custom_living_allowance",
                 "custom_food_allowance",
                 "custom_telephone_allowance",
                 "custom_special_allowance",
                 "custom_other_allowance",
+                "custom_project_allowance",
+                "custom_fuel_allowance",
                 "custom_total_salary"  
             ],
             order_by="from_date desc",
@@ -47,14 +49,17 @@ def execute(filters=None):
 
         ssa = ssa_list[0] if ssa_list else {}
 
-        # Basic and Allowances
+        # Basic and Allowances (Total of all 8 allowances)
         basic = flt(ssa.get("base"))
         allowances = (
+            flt(ssa.get("custom_hra")) +
             flt(ssa.get("custom_living_allowance")) +
             flt(ssa.get("custom_food_allowance")) +
             flt(ssa.get("custom_telephone_allowance")) +
             flt(ssa.get("custom_special_allowance")) +
-            flt(ssa.get("custom_other_allowance"))
+            flt(ssa.get("custom_other_allowance")) +
+            flt(ssa.get("custom_project_allowance")) +
+            flt(ssa.get("custom_fuel_allowance"))
         )
 
         # Total Salary directly from SSA
