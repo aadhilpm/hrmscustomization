@@ -65,14 +65,15 @@ def execute(filters=None):
         # Total Salary directly from SSA
         total_salary = flt(ssa.get("custom_total_salary"))
 
-        # ───────── ADDITIONAL SALARY (New Fetch) ─────────
-        # Isme har slip ke start_date aur end_date ke darmiyan ki submitted active payroll ki amount fetch hogi
+        # ───────── ADDITIONAL SALARY (Earnings Only) ─────────
         additional_salary_amt = frappe.db.sql("""
-            SELECT COALESCE(SUM(amount), 0)
-            FROM `tabAdditional Salary`
-            WHERE employee = %s
-              AND docstatus = 1
-              AND payroll_date BETWEEN %s AND %s
+            SELECT COALESCE(SUM(ads.amount), 0)
+            FROM `tabAdditional Salary` ads
+            JOIN `tabSalary Component` sc ON sc.name = ads.salary_component
+            WHERE ads.employee = %s
+            AND ads.docstatus = 1
+            AND sc.type = 'Earning'
+            AND ads.payroll_date BETWEEN %s AND %s
         """, (ss.employee, ss.start_date, ss.end_date))[0][0] or 0
 
         # ───────── LEAVE SALARY (From Salary Slip) ─────────
