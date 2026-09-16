@@ -8,8 +8,11 @@
  "field_order": [
   "section_break_r9ul",
   "leave_type",
+  "opening_balance",
   "new_allocated",
   "leaves_taken",
+  "leave_without_pay",
+  "extended_leave",
   "leave_expired",
   "closing_balance"
  ],
@@ -29,28 +32,49 @@
    "fieldname": "leaves_taken",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Total Leaves Taken",
+   "label": "Leaves Taken",
    "read_only": 1
   },
   {
    "fieldname": "leave_expired",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Total Leave Expired",
+   "label": "Leave Expired",
    "read_only": 1
   },
   {
    "fieldname": "closing_balance",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Total Balance",
+   "label": "Closing Balance",
    "read_only": 1
   },
   {
    "fieldname": "new_allocated",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Total Allocated",
+   "label": "New Leave Allocated",
+   "read_only": 1
+  },
+  {
+   "fieldname": "opening_balance",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Opening Balance",
+   "read_only": 1
+  },
+  {
+   "fieldname": "leave_without_pay",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Leave Without Pay",
+   "read_only": 1
+  },
+  {
+   "fieldname": "extended_leave",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Extended Leave",
    "read_only": 1
   }
  ],
@@ -58,7 +82,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-01-23 20:32:40.060506",
+ "modified": "2026-09-16 10:02:37.894268",
  "modified_by": "Administrator",
  "module": "Hrmscustomization",
  "name": "Leave Balance",
