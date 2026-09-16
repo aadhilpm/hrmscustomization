@@ -3,7 +3,6 @@ from frappe import _
 from hrms.hr.report.employee_leave_balance.employee_leave_balance import get_data, Filters
 from frappe.utils import nowdate
 
-
 @frappe.whitelist()
 def get_employee_annual_leave(employee):
     """
@@ -11,7 +10,7 @@ def get_employee_annual_leave(employee):
     Based on EMPLOYEE DATE OF JOINING
 
     Existing fields:
-    - Opening, Allocated, Expired → from "Leave for Encashment (Days)"
+    - Allocated, Expired → from "Leave for Encashment (Days)"
     - Leaves Taken → Annual Leave (Un Paid) + Extended Leave (Unpaid)
     - Closing → allocated - taken
     - Display Name → Always "Annual Leave (Un Paid)"
@@ -81,12 +80,6 @@ def get_employee_annual_leave(employee):
         # ---------------------------------------------------
         # Existing values
         # ---------------------------------------------------
-        opening = (
-            float(encashment_row.opening_balance or 0)
-            if encashment_row
-            else 0
-        )
-
         allocated = (
             float(encashment_row.leaves_allocated or 0)
             if encashment_row
@@ -142,7 +135,6 @@ def get_employee_annual_leave(employee):
         leave_balances.append({
             # Existing fields
             "leave_type": "Annual Leave (Un Paid)",
-            "opening_balance": opening,
             "new_allocated": allocated,
             "leaves_taken": taken,
             "leave_expired": expired,
