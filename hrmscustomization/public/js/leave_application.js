@@ -3,7 +3,9 @@ frappe.ui.form.on("Leave Application", {
     onload(frm) {
         if (!frm.is_new()) return;
 
-        if (frm.annual_leave_loaded === undefined) frm.annual_leave_loaded = false;
+        if (frm.annual_leave_loaded === undefined) {
+            frm.annual_leave_loaded = false;
+        }
 
         if (frm.doc.employee) {
             load_annual_leave(frm);
@@ -50,7 +52,7 @@ function set_rejoin_date(frm) {
 
 
 // =======================================================
-// ✅ FINAL DATA LOADER (NO AUTO SAVE)
+// FINAL DATA LOADER (NO AUTO SAVE)
 // =======================================================
 function load_annual_leave(frm) {
 
@@ -66,16 +68,32 @@ function load_annual_leave(frm) {
 
             frm.clear_table("custom_employee_leave_balance");
 
-            if (r.message && Array.isArray(r.message) && r.message.length > 0) {
-                r.message.forEach(function (lb) {
-                    let row = frm.add_child("custom_employee_leave_balance");
+            if (
+                r.message &&
+                Array.isArray(r.message) &&
+                r.message.length > 0
+            ) {
 
+                r.message.forEach(function (lb) {
+
+                    let row = frm.add_child(
+                        "custom_employee_leave_balance"
+                    );
+
+                    // Existing fields
                     row.leave_type = lb.leave_type || "";
                     row.opening_balance = lb.opening_balance || 0;
                     row.new_allocated = lb.new_allocated || 0;
                     row.leaves_taken = lb.leaves_taken || 0;
                     row.leave_expired = lb.leave_expired || 0;
                     row.closing_balance = lb.closing_balance || 0;
+
+                    // New fields
+                    row.leave_without_pay =
+                        lb.leave_without_pay || 0;
+
+                    row.extended_leave =
+                        lb.extended_leave || 0;
                 });
             }
 
