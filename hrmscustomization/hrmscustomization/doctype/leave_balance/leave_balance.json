@@ -31,7 +31,7 @@
    "fieldname": "leaves_taken",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Total Leaves Taken",
+   "label": "Annual Leave",
    "read_only": 1
   },
   {
