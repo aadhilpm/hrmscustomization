@@ -45,7 +45,7 @@
    "fieldname": "closing_balance",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Total Balance",
+   "label": "Annual Vacation Balance",
    "read_only": 1
   },
   {
