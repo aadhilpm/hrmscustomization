@@ -156,6 +156,7 @@ fixtures = [
                 "Stock Entry-custom_reason_code",
                 "Stock Entry-custom_account",
                 "Stock Entry-custom_tank",
+                "Stock Entry-custom_cube",
             ]]
         ]
     },

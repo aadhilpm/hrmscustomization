@@ -4,7 +4,32 @@ frappe.ui.form.on("Stock Entry", {
         toggle_material_issue_fields(frm);
         set_expense_accounts(frm);
     },
+    custom_tank: function(frm) {
+        // Agar tank clear ho jaye to cube field bhi reset ho jaye
+        if (!frm.doc.custom_tank) {
+            frm.set_df_property('custom_cube', 'options', []);
+            frm.set_value('custom_cube', '');
+            return;
+        }
 
+        // Tank document se no_of_cubes fetch kar rahe hain
+        frappe.db.get_value('Tank', frm.doc.custom_tank, 'no_of_cubes')
+            .then(r => {
+                let no_of_cubes = r.message ? (r.message.no_of_cubes || 0) : 0;
+                let options = [''];
+
+                // 1 se le kar no_of_cubes tak list generate ho rahi hai
+                for (let i = 1; i <= no_of_cubes; i++) {
+                    options.push(`Cube ${i}`);
+                }
+
+                // Dropdown options update karna
+                frm.set_df_property('custom_cube', 'options', options);
+                
+                // Existing value reset karna agar naya tank select hua hai
+                frm.set_value('custom_cube', '');
+            });
+    },
     stock_entry_type(frm) {
         toggle_material_issue_fields(frm);
     },
@@ -57,7 +82,6 @@ frappe.ui.form.on("Stock Entry", {
     }
 
 });
-
 
 /*
  * Set custom_account into expense_account
