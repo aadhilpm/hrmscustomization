@@ -128,7 +128,12 @@ function toggle_material_issue_fields(frm) {
 
     // Child table field: custom_issue_reference
     // Mandatory only for Material Issue
-    if (frm.fields_dict.items && frm.fields_dict.items.grid) {
+    // Guard: field child table mein maujood ho tabhi update karo
+    if (
+        frm.fields_dict.items &&
+        frm.fields_dict.items.grid &&
+        frappe.meta.get_docfield("Stock Entry Detail", "custom_issue_reference")
+    ) {
 
         frm.fields_dict.items.grid.update_docfield_property(
             "custom_issue_reference",
@@ -161,6 +166,7 @@ frappe.ui.form.on("Stock Entry Detail", {
                 cdn,
                 "expense_account",
                 frm.doc.custom_account
+
             );
 
         }
