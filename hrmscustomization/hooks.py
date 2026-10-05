@@ -132,6 +132,14 @@ doctype_js = {
 # ---------------
 # Override standard doctype classes
 
+permission_query_conditions = {
+    "Leave Application": "hrmscustomization.events.leave_permission.get_permission_query_conditions",
+}
+
+has_permission = {
+    "Leave Application": "hrmscustomization.events.leave_permission.has_permission",
+}
+
 override_doctype_class = {
     "Leave Encashment": "hrmscustomization.overrides.leave_encashment.CustomLeaveEncashment"
 }
