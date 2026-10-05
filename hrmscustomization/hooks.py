@@ -48,6 +48,7 @@ doctype_js = {
     "Salary Slip" : "public/js/salary_slip.js",
     "Employee" : "public/js/employee.js",
     "Stock Entry" : "public/js/custom.js",
+    "Stock Entry Detail" : "public/js/custom.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
@@ -157,6 +158,8 @@ fixtures = [
                 "Stock Entry-custom_account",
                 "Stock Entry-custom_tank",
                 "Stock Entry-custom_cube",
+                "Stock Entry Detail-custom_tank",
+                "Stock Entry Detail-custom_cube",
             ]]
         ]
     },
