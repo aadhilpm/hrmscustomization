@@ -45,6 +45,7 @@ app_license = "agpl-3.0"
 # include js in doctype views
 doctype_js = {
     "Leave Application" : "public/js/leave_application.js",
+    "Employee" : "public/js/employee.js",
     "Salary Slip" : "public/js/salary_slip.js",
 }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
@@ -131,14 +132,6 @@ doctype_js = {
 # DocType Class
 # ---------------
 # Override standard doctype classes
-
-permission_query_conditions = {
-    "Leave Application": "hrmscustomization.events.leave_permission.get_permission_query_conditions",
-}
-
-has_permission = {
-    "Leave Application": "hrmscustomization.events.leave_permission.has_permission",
-}
 
 override_doctype_class = {
     "Leave Encashment": "hrmscustomization.overrides.leave_encashment.CustomLeaveEncashment"
