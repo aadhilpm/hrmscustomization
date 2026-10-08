@@ -150,6 +150,9 @@ fixtures = [
 # Hook on document methods and events
 
 doc_events = {
+    "Leave Application": {
+        "validate": "hrmscustomization.events.leave_application.validate_airfare"
+    },
     "Salary Slip": {
         "before_validate": "hrmscustomization.hrmscustomization.crud_events.fetch_overtime_details",
         "before_save": "hrmscustomization.events.salary_slip.set_leave_settlement_dates"

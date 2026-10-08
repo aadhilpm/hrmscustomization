@@ -37,6 +37,15 @@ frappe.ui.form.on("Leave Application", {
 
     custom_leave_settlement(frm) {
         set_rejoin_date(frm);
+    },
+
+    // Airfare: Company ya Personal, sirf ek select ho sakta hai
+    custom_airfare_company(frm) {
+        if (frm.doc.custom_airfare_company) frm.set_value("custom_airfare_personal", 0);
+    },
+
+    custom_airfare_personal(frm) {
+        if (frm.doc.custom_airfare_personal) frm.set_value("custom_airfare_company", 0);
     }
 
 });

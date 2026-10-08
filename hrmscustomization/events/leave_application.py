@@ -67,3 +67,9 @@ def get_employee_annual_leave(employee):
     }]
 
     return leave_balances
+
+
+def validate_airfare(doc, method=None):
+    # Airfare can be either Company or Personal, not both
+    if doc.get("custom_airfare_company") and doc.get("custom_airfare_personal"):
+        frappe.throw(_("Please select only one Airfare option: Company or Personal"))
