@@ -209,9 +209,9 @@ override_doctype_class = {
 }
 # hooks.py
 
-override_whitelisted_methods = {
-	"hrmscustomization.get_open_projects_map_pins": "hrmscustomization.hrmscustomization.api.project.get_open_projects_map_pins"
-}
+# override_whitelisted_methods = {
+# 	"hrmscustomization.get_open_projects_map_pins": "hrmscustomization.hrmscustomization.api.project.get_open_projects_map_pins"
+# }
 
 before_request = ["hrmscustomization.hrms_overrides.leave_application.apply_patch"]
 
