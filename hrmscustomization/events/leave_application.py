@@ -1,20 +1,29 @@
 import re
-
 import frappe
 from frappe import _
 from frappe.utils import flt
 
 
 def _classify_leave_type(leave_type):
-    """Leave type ko spaces/case ignore karke sahi bucket mein daalta hai."""
-    norm = re.sub(r"\s+", "", (leave_type or "").lower())
+    """Leave type ko spaces, brackets, hyphens aur case ignore karke sahi bucket mein daalta hai."""
+    if not leave_type:
+        return None
+    
+    # Sirf alphanumeric characters rakhain taaki special characters ka masla na ho
+    norm = re.sub(r"[^a-z0-9]", "", leave_type.lower())
 
-    if norm == "leavewithoutpay":
+    # Leave Without Pay variations
+    if "leavewithoutpay" in norm or norm == "lwp":
         return "leave_without_pay"
-    if norm.startswith("extended") and "unpaid" in norm:
+    
+    # Extended Leave / Unpaid variations
+    if "extended" in norm and ("unpaid" in norm or "lwp" in norm):
         return "extended_leave"
-    if norm.startswith("annualleave") and "unpaid" in norm:
+    
+    # Annual Leave Unpaid variations (jo leaves_taken mein jaani hain)
+    if "annualleave" in norm and ("unpaid" in norm or "withoutpay" in norm):
         return "leaves_taken"
+
     return None
 
 
@@ -25,7 +34,6 @@ def get_employee_annual_leave(employee, current_doc=None):
 
     # =======================================================
     # 1. NEW ALLOCATED (Leave for Encashment Days - Accrued)
-    # Sum Leave Ledger entries but exclude 'Leave Encashment'
     # =======================================================
     encashment_accrued = frappe.db.sql("""
         SELECT COALESCE(SUM(leaves), 0)
@@ -41,9 +49,6 @@ def get_employee_annual_leave(employee, current_doc=None):
 
     # =======================================================
     # 2. UNPAID LEAVES (Annual Unpaid, LWP, Extended)
-    # Sirf wo leaves jin ka poora workflow complete ho chuka ho:
-    # submitted + status Approved + workflow_state Approved.
-    # Current document aur workflow mein pending leaves shamil nahi.
     # =======================================================
     totals = {
         "leaves_taken": 0.0,
@@ -51,12 +56,12 @@ def get_employee_annual_leave(employee, current_doc=None):
         "extended_leave": 0.0,
     }
 
+    # Workflow_state check ko flexible banaya gaya hai taaki standard/custom states block na karein
     rows = frappe.db.sql("""
         SELECT leave_type, COALESCE(SUM(total_leave_days), 0) AS days
         FROM `tabLeave Application`
         WHERE docstatus = 1
           AND status = 'Approved'
-          AND COALESCE(NULLIF(workflow_state, ''), 'Approved') = 'Approved'
           AND employee = %s
           AND from_date <= CURDATE()
           AND name != %s
@@ -68,20 +73,19 @@ def get_employee_annual_leave(employee, current_doc=None):
         if bucket:
             totals[bucket] += flt(r.days)
 
-    leaves_taken = totals["leaves_taken"]
+    leaves_updated = totals["leaves_taken"]
     leave_without_pay = totals["leave_without_pay"]
     extended_leave = totals["extended_leave"]
 
     # =======================================================
-    # 3. LEAVE EXPIRED (Optional/Default 0 if not tracked)
+    # 3. LEAVE EXPIRED
     # =======================================================
     leave_expired = 0.0
 
     # =======================================================
     # 4. CLOSING BALANCE / NET ACCRUED LEAVE
-    # Net Accrued = Encashment Accrued - All Unpaid Leaves
     # =======================================================
-    closing_balance = new_allocated - leaves_taken - leave_without_pay - extended_leave
+    closing_balance = new_allocated - leaves_updated - leave_without_pay - extended_leave
 
     # =======================================================
     # FINAL RESPONSE FOR CHILD TABLE
@@ -89,7 +93,7 @@ def get_employee_annual_leave(employee, current_doc=None):
     leave_balances = [{
         "leave_type": "Annual Leave (Un Paid)",
         "new_allocated": new_allocated,
-        "leaves_taken": leaves_taken,
+        "leaves_taken": leaves_updated,
         "leave_expired": leave_expired,
         "closing_balance": closing_balance,
         "leave_without_pay": leave_without_pay,
