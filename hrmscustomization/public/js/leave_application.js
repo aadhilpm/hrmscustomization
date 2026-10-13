@@ -1,15 +1,15 @@
 frappe.ui.form.on("Leave Application", {
 
     refresh(frm) {
-        // Workflow ki wajah se approvers (Line Manager, HR Manager, COO etc.)
-        // ko saved snapshot dikhe, is liye recalculate sirf naye document
-        // ya Draft state mein hoga (Return to Leave Applicant ke baad bhi).
+        // Saved data ko kabhi clear nahi karna.
+        // Sirf draft mein agar table khali ho to fresh data load karo.
         if (
             frm.doc.docstatus === 0 &&
             frm.doc.employee &&
-            (frm.is_new() || !frm.doc.workflow_state || frm.doc.workflow_state === "Draft")
+            (!frm.doc.custom_employee_leave_balance ||
+                frm.doc.custom_employee_leave_balance.length === 0)
         ) {
-            schedule_leave_balance_reload(frm);
+            load_annual_leave(frm);
         }
     },
 
@@ -22,15 +22,9 @@ frappe.ui.form.on("Leave Application", {
             return;
         }
 
-        schedule_leave_balance_reload(frm);
-    },
-
-    leave_type(frm) {
-        schedule_leave_balance_reload(frm);
-    },
-
-    total_leave_days(frm) {
-        schedule_leave_balance_reload(frm);
+        // Employee select/change hone par pichli tamam
+        // mukammal (fully approved) leaves se fresh calculate karo
+        load_annual_leave(frm);
     },
 
     to_date(frm) {
@@ -76,18 +70,6 @@ function set_rejoin_date(frm) {
 // LEAVE BALANCE DATA LOADER
 // =======================================================
 
-// Kai events (leave_type, total_leave_days, employee) aik saath fire
-// ho sakte hain, is liye short debounce taake aik hi call jaye.
-function schedule_leave_balance_reload(frm) {
-    if (frm.__leave_balance_timer) {
-        clearTimeout(frm.__leave_balance_timer);
-    }
-    frm.__leave_balance_timer = setTimeout(function () {
-        load_annual_leave(frm);
-    }, 300);
-}
-
-
 function load_annual_leave(frm) {
 
     if (!frm.doc.employee) {
@@ -100,56 +82,55 @@ function load_annual_leave(frm) {
 
         args: {
             employee: frm.doc.employee,
-            leave_type: frm.doc.leave_type || "",
-            total_leave_days: frm.doc.total_leave_days || 0,
             current_doc: frm.is_new() ? "" : frm.doc.name
         },
 
         callback: function (r) {
 
+            // Pehle existing rows clear karo
+            frm.clear_table(
+                "custom_employee_leave_balance"
+            );
+
             if (
-                !r.message ||
-                !Array.isArray(r.message) ||
-                r.message.length === 0
+                r.message &&
+                Array.isArray(r.message) &&
+                r.message.length > 0
             ) {
-                return;
-            }
 
-            let lb = r.message[0];
-            let fields = [
-                "new_allocated",
-                "leaves_taken",
-                "leave_expired",
-                "closing_balance",
-                "leave_without_pay",
-                "extended_leave"
-            ];
+                r.message.forEach(function (lb) {
 
-            // Agar table mein pehle se wahi values hain to dobara mat likho
-            // (warna form bina wajah "Not Saved" ho jata hai)
-            let rows = frm.doc.custom_employee_leave_balance || [];
-            let existing = rows[0];
+                    let row = frm.add_child(
+                        "custom_employee_leave_balance"
+                    );
 
-            let changed =
-                rows.length !== 1 ||
-                (existing.leave_type || "") !== (lb.leave_type || "") ||
-                fields.some(function (f) {
-                    return flt(existing[f]) !== flt(lb[f]);
+                    row.leave_type =
+                        lb.leave_type || "";
+
+                    row.new_allocated =
+                        lb.new_allocated || 0;
+
+                    row.leaves_taken =
+                        lb.leaves_taken || 0;
+
+                    row.leave_expired =
+                        lb.leave_expired || 0;
+
+                    row.closing_balance =
+                        lb.closing_balance || 0;
+
+                    row.leave_without_pay =
+                        lb.leave_without_pay || 0;
+
+                    row.extended_leave =
+                        lb.extended_leave || 0;
+
                 });
-
-            if (!changed) {
-                return;
             }
 
-            frm.clear_table("custom_employee_leave_balance");
-
-            let row = frm.add_child("custom_employee_leave_balance");
-            row.leave_type = lb.leave_type || "";
-            fields.forEach(function (f) {
-                row[f] = lb[f] || 0;
-            });
-
-            frm.refresh_field("custom_employee_leave_balance");
+            frm.refresh_field(
+                "custom_employee_leave_balance"
+            );
         }
 
     });
