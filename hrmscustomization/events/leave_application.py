@@ -1,3 +1,4 @@
+import re
 import frappe
 from frappe import _
 from frappe.utils import flt
@@ -24,7 +25,6 @@ def get_employee_annual_leave(employee, current_doc=None):
 
     # =======================================================
     # 2. AUTOMATIC SCANNING OF ALL PREVIOUS SUBMITTED LEAVES
-    # `docstatus = 1` matlab jo leaves approve/submit ho chuki hain
     # =======================================================
     rows = frappe.db.sql("""
         SELECT leave_type, total_leave_days
@@ -39,15 +39,20 @@ def get_employee_annual_leave(employee, current_doc=None):
     extended_leave = 0.0
 
     for r in rows:
-        lt = (r.leave_type or "").lower()
+        # Sari spaces, brackets aur special characters remove kar ke lowercase bana dein
+        lt_clean = re.sub(r"[^a-z0-9]", "", (r.leave_type or "").lower())
         days = flt(r.total_leave_days)
 
-        # Keywords ke zariye automatically categorize karna
-        if "without pay" in lt or "lwp" in lt:
+        # 1. Leave Without Pay check
+        if "leavewithoutpay" in lt_clean or lt_clean == "lwp":
             leave_without_pay += days
-        elif "extended" in lt:
+        
+        # 2. Extended Leave check
+        elif "extended" in lt_clean:
             extended_leave += days
-        elif "annual" in lt and ("unpaid" in lt or "un-paid" in lt or "without" in lt):
+        
+        # 3. Annual Leave Un Paid check (Ab spaces khatam hone ki wajah se ye "annualleaveunpaid" ban kar perfectly match ho ga)
+        elif "annual" in lt_clean and ("unpaid" in lt_clean or "un" in lt_clean or "paid" in lt_clean):
             leaves_taken += days
 
     # =======================================================
