@@ -19,7 +19,7 @@ def _classify_leave_type(leave_type):
 
 
 @frappe.whitelist()
-def get_employee_annual_leave(employee, leave_type=None, total_leave_days=0, current_doc=None):
+def get_employee_annual_leave(employee, current_doc=None):
     if not employee:
         frappe.throw(_("Employee is required"))
 
@@ -41,8 +41,9 @@ def get_employee_annual_leave(employee, leave_type=None, total_leave_days=0, cur
 
     # =======================================================
     # 2. UNPAID LEAVES (Annual Unpaid, LWP, Extended)
-    # Pehle submitted applications (current document ke ilawa)
-    # Rejected / Cancelled (status ya workflow_state) bahar
+    # Sirf wo leaves jin ka poora workflow complete ho chuka ho:
+    # submitted + status Approved + workflow_state Approved.
+    # Current document aur workflow mein pending leaves shamil nahi.
     # =======================================================
     totals = {
         "leaves_taken": 0.0,
@@ -54,8 +55,8 @@ def get_employee_annual_leave(employee, leave_type=None, total_leave_days=0, cur
         SELECT leave_type, COALESCE(SUM(total_leave_days), 0) AS days
         FROM `tabLeave Application`
         WHERE docstatus = 1
-          AND status NOT IN ('Rejected', 'Cancelled')
-          AND COALESCE(workflow_state, '') != 'Rejected'
+          AND status = 'Approved'
+          AND COALESCE(NULLIF(workflow_state, ''), 'Approved') = 'Approved'
           AND employee = %s
           AND from_date <= CURDATE()
           AND name != %s
@@ -66,11 +67,6 @@ def get_employee_annual_leave(employee, leave_type=None, total_leave_days=0, cur
         bucket = _classify_leave_type(r.leave_type)
         if bucket:
             totals[bucket] += flt(r.days)
-
-    # Ab current (draft) form ki leave bhi shamil karo
-    current_bucket = _classify_leave_type(leave_type)
-    if current_bucket:
-        totals[current_bucket] += flt(total_leave_days)
 
     leaves_taken = totals["leaves_taken"]
     leave_without_pay = totals["leave_without_pay"]
