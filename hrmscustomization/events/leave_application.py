@@ -1,9 +1,25 @@
+import re
+
 import frappe
 from frappe import _
-from frappe.utils import nowdate
+from frappe.utils import flt
+
+
+def _classify_leave_type(leave_type):
+    """Leave type ko spaces/case ignore karke sahi bucket mein daalta hai."""
+    norm = re.sub(r"\s+", "", (leave_type or "").lower())
+
+    if norm == "leavewithoutpay":
+        return "leave_without_pay"
+    if norm.startswith("extended") and "unpaid" in norm:
+        return "extended_leave"
+    if norm.startswith("annualleave") and "unpaid" in norm:
+        return "leaves_taken"
+    return None
+
 
 @frappe.whitelist()
-def get_employee_annual_leave(employee):
+def get_employee_annual_leave(employee, leave_type=None, total_leave_days=0, current_doc=None):
     if not employee:
         frappe.throw(_("Employee is required"))
 
@@ -25,31 +41,40 @@ def get_employee_annual_leave(employee):
 
     # =======================================================
     # 2. UNPAID LEAVES (Annual Unpaid, LWP, Extended)
-    # From tabLeave Application
-    # Leave type matching spaces aur case se azaad hai
-    # (REPLACE spaces + LOWER), sirf Approved applications
+    # Pehle submitted applications (current document ke ilawa)
+    # Rejected / Cancelled (status ya workflow_state) bahar
     # =======================================================
-    unpaid_data = frappe.db.sql("""
-        SELECT
-            COALESCE(SUM(CASE
-                WHEN LOWER(REPLACE(leave_type, ' ', '')) = 'annualleave(unpaid)'
-                THEN total_leave_days ELSE 0 END), 0) AS annual_unpaid,
-            COALESCE(SUM(CASE
-                WHEN LOWER(REPLACE(leave_type, ' ', '')) = 'leavewithoutpay'
-                THEN total_leave_days ELSE 0 END), 0) AS leave_without_pay,
-            COALESCE(SUM(CASE
-                WHEN LOWER(REPLACE(leave_type, ' ', '')) LIKE 'extended%%leave(unpaid)%%'
-                THEN total_leave_days ELSE 0 END), 0) AS extended_unpaid
+    totals = {
+        "leaves_taken": 0.0,
+        "leave_without_pay": 0.0,
+        "extended_leave": 0.0,
+    }
+
+    rows = frappe.db.sql("""
+        SELECT leave_type, COALESCE(SUM(total_leave_days), 0) AS days
         FROM `tabLeave Application`
         WHERE docstatus = 1
-          AND status = 'Approved'
+          AND status NOT IN ('Rejected', 'Cancelled')
+          AND COALESCE(workflow_state, '') != 'Rejected'
           AND employee = %s
           AND from_date <= CURDATE()
-    """, (employee,), as_dict=True)[0]
+          AND name != %s
+        GROUP BY leave_type
+    """, (employee, current_doc or ""), as_dict=True)
 
-    leaves_taken = float(unpaid_data.get("annual_unpaid", 0))
-    leave_without_pay = float(unpaid_data.get("leave_without_pay", 0))
-    extended_leave = float(unpaid_data.get("extended_unpaid", 0))
+    for r in rows:
+        bucket = _classify_leave_type(r.leave_type)
+        if bucket:
+            totals[bucket] += flt(r.days)
+
+    # Ab current (draft) form ki leave bhi shamil karo
+    current_bucket = _classify_leave_type(leave_type)
+    if current_bucket:
+        totals[current_bucket] += flt(total_leave_days)
+
+    leaves_taken = totals["leaves_taken"]
+    leave_without_pay = totals["leave_without_pay"]
+    extended_leave = totals["extended_leave"]
 
     # =======================================================
     # 3. LEAVE EXPIRED (Optional/Default 0 if not tracked)
