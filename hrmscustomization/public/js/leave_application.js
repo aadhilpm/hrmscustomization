@@ -1,19 +1,16 @@
 frappe.ui.form.on("Leave Application", {
 
-    onload(frm) {
-        // Existing document open hone par
-        // saved child table data clear kar do
-        if (!frm.is_new()) {
-            frm.clear_table("custom_employee_leave_balance");
-            frm.refresh_field("custom_employee_leave_balance");
-        }
-    },
-
     refresh(frm) {
-        // Existing document par child table hamesha empty rahe
-        if (!frm.is_new()) {
-            frm.clear_table("custom_employee_leave_balance");
-            frm.refresh_field("custom_employee_leave_balance");
+        // Saved data ko clear nahi karna.
+        // Sirf draft document mein agar table khali ho (purana save ya naya data)
+        // to fresh data load karo.
+        if (
+            frm.doc.docstatus === 0 &&
+            frm.doc.employee &&
+            (!frm.doc.custom_employee_leave_balance ||
+                frm.doc.custom_employee_leave_balance.length === 0)
+        ) {
+            load_annual_leave(frm);
         }
     },
 
