@@ -1,31 +1,6 @@
-import re
 import frappe
 from frappe import _
 from frappe.utils import flt
-
-
-def _classify_leave_type(leave_type):
-    """Leave type ko spaces, brackets, hyphens aur case ignore karke sahi bucket mein daalta hai."""
-    if not leave_type:
-        return None
-    
-    # Sirf alphanumeric characters rakhain taaki special characters ka masla na ho
-    norm = re.sub(r"[^a-z0-9]", "", leave_type.lower())
-
-    # Leave Without Pay variations
-    if "leavewithoutpay" in norm or norm == "lwp":
-        return "leave_without_pay"
-    
-    # Extended Leave / Unpaid variations
-    if "extended" in norm and ("unpaid" in norm or "lwp" in norm):
-        return "extended_leave"
-    
-    # Annual Leave Unpaid variations (jo leaves_taken mein jaani hain)
-    if "annualleave" in norm and ("unpaid" in norm or "withoutpay" in norm):
-        return "leaves_taken"
-
-    return None
-
 
 @frappe.whitelist()
 def get_employee_annual_leave(employee, current_doc=None):
@@ -48,34 +23,32 @@ def get_employee_annual_leave(employee, current_doc=None):
     new_allocated = float(encashment_accrued)
 
     # =======================================================
-    # 2. UNPAID LEAVES (Annual Unpaid, LWP, Extended)
+    # 2. AUTOMATIC SCANNING OF ALL PREVIOUS SUBMITTED LEAVES
+    # `docstatus = 1` matlab jo leaves approve/submit ho chuki hain
     # =======================================================
-    totals = {
-        "leaves_taken": 0.0,
-        "leave_without_pay": 0.0,
-        "extended_leave": 0.0,
-    }
-
-    # Workflow_state check ko flexible banaya gaya hai taaki standard/custom states block na karein
     rows = frappe.db.sql("""
-        SELECT leave_type, COALESCE(SUM(total_leave_days), 0) AS days
+        SELECT leave_type, total_leave_days
         FROM `tabLeave Application`
         WHERE docstatus = 1
-          AND status = 'Approved'
           AND employee = %s
-          AND from_date <= CURDATE()
           AND name != %s
-        GROUP BY leave_type
     """, (employee, current_doc or ""), as_dict=True)
 
-    for r in rows:
-        bucket = _classify_leave_type(r.leave_type)
-        if bucket:
-            totals[bucket] += flt(r.days)
+    leaves_taken = 0.0
+    leave_without_pay = 0.0
+    extended_leave = 0.0
 
-    leaves_updated = totals["leaves_taken"]
-    leave_without_pay = totals["leave_without_pay"]
-    extended_leave = totals["extended_leave"]
+    for r in rows:
+        lt = (r.leave_type or "").lower()
+        days = flt(r.total_leave_days)
+
+        # Keywords ke zariye automatically categorize karna
+        if "without pay" in lt or "lwp" in lt:
+            leave_without_pay += days
+        elif "extended" in lt:
+            extended_leave += days
+        elif "annual" in lt and ("unpaid" in lt or "un-paid" in lt or "without" in lt):
+            leaves_taken += days
 
     # =======================================================
     # 3. LEAVE EXPIRED
@@ -85,7 +58,7 @@ def get_employee_annual_leave(employee, current_doc=None):
     # =======================================================
     # 4. CLOSING BALANCE / NET ACCRUED LEAVE
     # =======================================================
-    closing_balance = new_allocated - leaves_updated - leave_without_pay - extended_leave
+    closing_balance = new_allocated - leaves_taken - leave_without_pay - extended_leave
 
     # =======================================================
     # FINAL RESPONSE FOR CHILD TABLE
@@ -93,7 +66,7 @@ def get_employee_annual_leave(employee, current_doc=None):
     leave_balances = [{
         "leave_type": "Annual Leave (Un Paid)",
         "new_allocated": new_allocated,
-        "leaves_taken": leaves_updated,
+        "leaves_taken": leaves_taken,
         "leave_expired": leave_expired,
         "closing_balance": closing_balance,
         "leave_without_pay": leave_without_pay,
