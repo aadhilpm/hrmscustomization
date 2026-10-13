@@ -26,14 +26,23 @@ def get_employee_annual_leave(employee):
     # =======================================================
     # 2. UNPAID LEAVES (Annual Unpaid, LWP, Extended)
     # From tabLeave Application
+    # Leave type matching spaces aur case se azaad hai
+    # (REPLACE spaces + LOWER), sirf Approved applications
     # =======================================================
     unpaid_data = frappe.db.sql("""
         SELECT
-            COALESCE(SUM(CASE WHEN leave_type = 'Annual Leave (Un Paid)' THEN total_leave_days ELSE 0 END), 0) as annual_unpaid,
-            COALESCE(SUM(CASE WHEN leave_type = 'Leave Without Pay' THEN total_leave_days ELSE 0 END), 0) as leave_without_pay,
-            COALESCE(SUM(CASE WHEN leave_type LIKE 'Extended%%leave (Unpaid)%%' THEN total_leave_days ELSE 0 END), 0) as extended_unpaid
+            COALESCE(SUM(CASE
+                WHEN LOWER(REPLACE(leave_type, ' ', '')) = 'annualleave(unpaid)'
+                THEN total_leave_days ELSE 0 END), 0) AS annual_unpaid,
+            COALESCE(SUM(CASE
+                WHEN LOWER(REPLACE(leave_type, ' ', '')) = 'leavewithoutpay'
+                THEN total_leave_days ELSE 0 END), 0) AS leave_without_pay,
+            COALESCE(SUM(CASE
+                WHEN LOWER(REPLACE(leave_type, ' ', '')) LIKE 'extended%%leave(unpaid)%%'
+                THEN total_leave_days ELSE 0 END), 0) AS extended_unpaid
         FROM `tabLeave Application`
         WHERE docstatus = 1
+          AND status = 'Approved'
           AND employee = %s
           AND from_date <= CURDATE()
     """, (employee,), as_dict=True)[0]
