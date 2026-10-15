@@ -4,6 +4,10 @@ from frappe.model.document import Document
 from frappe.utils import getdate, nowdate
 from hrmscustomization.hrmscustomization.overtime_calculation import get_holiday_list_for_employee
 
+# Royal Reef Supply ke liye special rule
+ROYAL_REEF_COMPANY = "Royal Reef Supply"
+ROYAL_REEF_NORMAL_HOURS = 10  # is se upar ke hours Normal OT me jayenge
+
 class OvertimeApprovalRequest(Document):
     def validate(self):
         if self.from_date > self.to_date:
@@ -60,20 +64,22 @@ class OvertimeApprovalRequest(Document):
         if not self.custom_company:
             frappe.throw(_("Please select a Company first"))
 
+        is_royal_reef = (self.custom_company == ROYAL_REEF_COMPANY)
+
         conditions = []
         conditions.append("a.docstatus = 1")
         conditions.append("a.attendance_date BETWEEN %(from_date)s AND %(to_date)s")
         conditions.append("(a.custom_ot_approved = 0 OR a.custom_ot_approved IS NULL)")
         conditions.append("e.custom_overtime_eligible = 1")
         
-        # --- NAYA FILTER: Company Filter ---
+        # --- Company Filter ---
         conditions.append("e.company = %(company)s")
         
         values = {
             "from_date": self.from_date,
             "to_date": self.to_date,
             "threshold": settings.daily_working_hours_threshold,
-            "company": self.custom_company # Value yahan pass ho rahi hai
+            "company": self.custom_company
         }
         
         if self.department:
@@ -84,7 +90,6 @@ class OvertimeApprovalRequest(Document):
             conditions.append("a.employee = %(employee)s")
             values["employee"] = self.employee
         
-        # Baki query waisi hi rahegi
         query = """
             SELECT 
                 a.name as attendance,
@@ -110,10 +115,11 @@ class OvertimeApprovalRequest(Document):
             
             # Calculate effective working hours
             effective_working_hours = record.working_hours - (settings.daily_break_hours or 0)
-            if effective_working_hours <= 0:
+            # Royal Reef me break deduction nahi lagti, is liye ye check sirf baqi companies ke liye
+            if not is_royal_reef and effective_working_hours <= 0:
                 continue
             
-            # Get correct holiday list (Custom function/helper assumed to be imported)
+            # Get correct holiday list
             holiday_list = get_holiday_list_for_employee(employee, record.attendance_date)
             
             is_holiday = False
@@ -137,6 +143,11 @@ class OvertimeApprovalRequest(Document):
             normal_ot_hours = 0
             holiday_ot_hours = 0
             special_ot_hours = 0
+
+            # Child table me jo working hours dikhane hain (default: attendance wale)
+            display_working_hours = record.working_hours
+            # Royal Reef ke normal din me row hamesha add hogi (chahe OT 0 ho)
+            force_append = False
             
             if is_public_holiday:
                 if effective_working_hours >= (settings.minimum_special_ot or 0):
@@ -144,13 +155,22 @@ class OvertimeApprovalRequest(Document):
             elif is_weekly_off:
                 if effective_working_hours >= (settings.minimum_holiday_ot or 0):
                     holiday_ot_hours = effective_working_hours
+            elif is_royal_reef:
+                # --- Sirf Royal Reef Supply ---
+                # 10 se kam: working hours jaise hain waise, normal OT 0 (e.g. 9.93 => 9.93 / 0)
+                # 10 se zyada: working hours 10, baqi normal OT (e.g. 10.5 => 10 / 0.5)
+                force_append = True
+                if record.working_hours > ROYAL_REEF_NORMAL_HOURS:
+                    normal_ot_hours = round(record.working_hours - ROYAL_REEF_NORMAL_HOURS, 2)
+                    display_working_hours = ROYAL_REEF_NORMAL_HOURS
             else:
+                # Baqi saari companies ka purana logic
                 if effective_working_hours > settings.daily_working_hours_threshold:
                     calculated_ot = effective_working_hours - settings.daily_working_hours_threshold
                     if calculated_ot >= (settings.minimum_normal_ot or 0):
                         normal_ot_hours = calculated_ot
             
-            if normal_ot_hours > 0 or holiday_ot_hours > 0 or special_ot_hours > 0:
+            if force_append or normal_ot_hours > 0 or holiday_ot_hours > 0 or special_ot_hours > 0:
                 projects = frappe.db.sql("""
                     SELECT DISTINCT custom_project
                     FROM `tabEmployee Checkin`
@@ -163,7 +183,7 @@ class OvertimeApprovalRequest(Document):
                     "employee_name": record.employee_name,
                     "attendance_date": record.attendance_date,
                     "department": record.department,
-                    "working_hours": record.working_hours,
+                    "working_hours": display_working_hours,
                     "normal_ot_hours": normal_ot_hours,
                     "holiday_ot_hours": holiday_ot_hours,
                     "special_ot_hours": special_ot_hours,
@@ -176,5 +196,4 @@ class OvertimeApprovalRequest(Document):
         else:
             frappe.msgprint(_("Fetched {0} overtime records").format(len(self.overtime_details)))
             
-        # YEH LINE ADD KAREIN:
         return self.overtime_details
