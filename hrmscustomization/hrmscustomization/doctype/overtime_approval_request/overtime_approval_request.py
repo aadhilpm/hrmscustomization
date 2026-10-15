@@ -144,8 +144,6 @@ class OvertimeApprovalRequest(Document):
             holiday_ot_hours = 0
             special_ot_hours = 0
 
-            # Child table me jo working hours dikhane hain (default: attendance wale)
-            display_working_hours = record.working_hours
             # Royal Reef ke normal din me row hamesha add hogi (chahe OT 0 ho)
             force_append = False
             
@@ -157,12 +155,12 @@ class OvertimeApprovalRequest(Document):
                     holiday_ot_hours = effective_working_hours
             elif is_royal_reef:
                 # --- Sirf Royal Reef Supply ---
-                # 10 se kam: working hours jaise hain waise, normal OT 0 (e.g. 9.93 => 9.93 / 0)
-                # 10 se zyada: working hours 10, baqi normal OT (e.g. 10.5 => 10 / 0.5)
+                # Working hours poore dikhenge, Normal OT = 10 se upar wala hissa
+                # e.g. 11.5 => working hours 11.5, normal OT 1.5
+                # e.g. 9.93 => working hours 9.93, normal OT 0
                 force_append = True
                 if record.working_hours > ROYAL_REEF_NORMAL_HOURS:
                     normal_ot_hours = round(record.working_hours - ROYAL_REEF_NORMAL_HOURS, 2)
-                    display_working_hours = ROYAL_REEF_NORMAL_HOURS
             else:
                 # Baqi saari companies ka purana logic
                 if effective_working_hours > settings.daily_working_hours_threshold:
@@ -183,7 +181,7 @@ class OvertimeApprovalRequest(Document):
                     "employee_name": record.employee_name,
                     "attendance_date": record.attendance_date,
                     "department": record.department,
-                    "working_hours": display_working_hours,
+                    "working_hours": record.working_hours,
                     "normal_ot_hours": normal_ot_hours,
                     "holiday_ot_hours": holiday_ot_hours,
                     "special_ot_hours": special_ot_hours,
