@@ -1,6 +1,13 @@
 frappe.ui.form.on("Leave Application", {
 
     refresh(frm) {
+        // Ek custom button lagayein taake manually balance refresh ho sake
+        if (frm.doc.docstatus === 0 && frm.doc.employee) {
+            frm.add_custom_button(__('Refresh Leave Balance'), function() {
+                load_annual_leave(frm);
+            });
+        }
+
         // Saved data ko kabhi clear nahi karna.
         // Sirf draft mein agar table khali ho to fresh data load karo.
         if (
@@ -87,7 +94,7 @@ function load_annual_leave(frm) {
 
         callback: function (r) {
 
-            // Pehle existing rows clear karo
+            // 1. Pehle custom table ke existing rows clear karo
             frm.clear_table(
                 "custom_employee_leave_balance"
             );
@@ -98,6 +105,7 @@ function load_annual_leave(frm) {
                 r.message.length > 0
             ) {
 
+                // 2. Custom Table mein data daalo
                 r.message.forEach(function (lb) {
 
                     let row = frm.add_child(
@@ -126,8 +134,37 @@ function load_annual_leave(frm) {
                         lb.extended_leave || 0;
 
                 });
+
+                // =======================================================
+                // 3. STANDARD TOP TABLE (Allocated Leaves) KO UPDATE KARO
+                // =======================================================
+                let custom_data = r.message[0];
+                let standard_rows = frm.doc.leave_details || []; // Standard HRMS field name
+
+                standard_rows.forEach(function (std_row) {
+                    // Agar standard table mein "Leave for Encashment" ki row hai
+                    if (std_row.leave_type === 'Leave for Encashment (Days)') {
+                        
+                        // Used Leaves aur Available Balance override karo
+                        std_row.used_leaves = custom_data.leaves_taken; 
+                        
+                        // Note: Standard ERPNext mein field ka naam 'leave_balance' hota hai
+                        // Agar aapke setup mein 'available_leaves' hai to usko bhi set kar rahe hain
+                        std_row.leave_balance = custom_data.closing_balance;
+                        
+                        if ("available_leaves" in std_row) {
+                             std_row.available_leaves = custom_data.closing_balance;
+                        }
+                    }
+                });
+                
+                // Standard table ko refresh karein taake UI update ho jaye
+                frm.refresh_field("leave_details"); 
+                // =======================================================
+
             }
 
+            // Custom table ko refresh karein
             frm.refresh_field(
                 "custom_employee_leave_balance"
             );

@@ -132,7 +132,9 @@ doctype_js = {
 # DocType Class
 # ---------------
 # Override standard doctype classes
-
+override_whitelisted_methods = {
+    "hrms.hr.doctype.leave_application.leave_application.get_leave_details": "hrmscustomization.events.leave_application.custom_get_leave_details"
+}
 override_doctype_class = {
     "Leave Encashment": "hrmscustomization.overrides.leave_encashment.CustomLeaveEncashment"
 }
