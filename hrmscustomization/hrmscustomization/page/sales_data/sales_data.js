@@ -5,6 +5,21 @@ frappe.pages['sales-data'].on_page_load = function(wrapper) {
 		single_column: true
 	});
 
+	let apex_charts_promise;
+	function load_apexcharts() {
+		if (window.ApexCharts) return Promise.resolve();
+		if (!apex_charts_promise) {
+			apex_charts_promise = new Promise((resolve, reject) => {
+				const script = document.createElement('script');
+				script.src = 'https://cdn.jsdelivr.net/npm/apexcharts';
+				script.onload = resolve;
+				script.onerror = () => reject(new Error('Could not load ApexCharts.'));
+				document.head.appendChild(script);
+			});
+		}
+		return apex_charts_promise;
+	}
+
 
 
 	frappe.dom.set_style(`
@@ -147,7 +162,7 @@ frappe.pages['sales-data'].on_page_load = function(wrapper) {
 			</div>
 
 			<!-- KPI CARDS -->
-			<div style="display:flex;gap:12px;margin-bottom:18px;">
+			<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
 				<div style="flex:1;background:#1a3a5c;border-radius:5px;padding:14px 16px;text-align:center;">
 					<div style="font-size:11px;color:#90caf9;font-weight:600;margin-bottom:6px;">Total Quantity</div>
 					<div id="kpi-qty" style="font-size:26px;font-weight:700;color:#fff;">0</div>
@@ -167,6 +182,52 @@ frappe.pages['sales-data'].on_page_load = function(wrapper) {
 				<div style="flex:1;background:#c8e6c9;border-radius:5px;padding:14px 16px;text-align:center;">
 					<div style="font-size:11px;color:#2e7d32;font-weight:600;margin-bottom:6px;">Gross Margin %</div>
 					<div id="kpi-margin-pct" style="font-size:26px;font-weight:700;color:#1b5e20;">0%</div>
+				</div>
+				<div style="flex:1;background:#ede7f6;border-radius:5px;padding:14px 16px;text-align:center;">
+					<div style="font-size:11px;color:#512da8;font-weight:600;margin-bottom:6px;">ROI %</div>
+					<div id="kpi-roi" style="font-size:26px;font-weight:700;color:#4527a0;">0%</div>
+				</div>
+			</div>
+
+			<!-- FILTERED SALES CHARTS -->
+			<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px;">
+				<div style="flex:1 1 45%;min-width:420px;background:#fff;padding:18px;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.08);">
+					<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:12px;">Sales by Item Group</div>
+					<div id="chart-filtered-item-group" style="min-height:300px;"></div>
+				</div>
+				<div style="flex:1 1 45%;min-width:420px;background:#fff;padding:18px;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.08);">
+					<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:12px;">Sales vs Cost of Sales</div>
+					<div id="chart-filtered-sales-cost" style="min-height:300px;"></div>
+				</div>
+				<div style="flex:1 1 45%;min-width:420px;background:#fff;padding:18px;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.08);">
+					<div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:12px;">ROI by Item Group</div>
+					<div id="chart-filtered-roi" style="min-height:300px;"></div>
+				</div>
+			</div>
+
+			<!-- TOP CUSTOMERS + TOP ITEMS -->
+			<div style="display:flex;gap:16px;margin-bottom:20px;">
+				<div style="flex:1;">
+					<div style="font-size:13px;font-weight:700;color:#333;padding:8px 12px;background:#eee;border-radius:5px 5px 0 0;border:1px solid #ddd;border-bottom:none;">Top Five Customers</div>
+					<table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #ddd;">
+						<thead><tr style="background:#f9f9f9;">
+							<th style="padding:6px 10px;text-align:left;">Customer</th>
+							<th style="padding:6px 10px;text-align:left;">Customer Name</th>
+							<th style="padding:6px 10px;text-align:right;">Amount</th>
+						</tr></thead>
+						<tbody id="top-customers-tbody"></tbody>
+					</table>
+				</div>
+				<div style="flex:1;">
+					<div style="font-size:13px;font-weight:700;color:#333;padding:8px 12px;background:#eee;border-radius:5px 5px 0 0;border:1px solid #ddd;border-bottom:none;">Top Ten Items</div>
+					<table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #ddd;">
+						<thead><tr style="background:#f9f9f9;">
+							<th style="padding:6px 10px;text-align:left;">Item Name</th>
+							<th style="padding:6px 10px;text-align:right;">Qty</th>
+							<th style="padding:6px 10px;text-align:right;">Amount</th>
+						</tr></thead>
+						<tbody id="top-items-tbody"></tbody>
+					</table>
 				</div>
 			</div>
 
@@ -197,32 +258,6 @@ frappe.pages['sales-data'].on_page_load = function(wrapper) {
 				</div>
 			</div>
 
-			<!-- TOP CUSTOMERS + TOP ITEMS -->
-			<div style="display:flex;gap:16px;margin-bottom:20px;">
-				<div style="flex:1;">
-					<div style="font-size:13px;font-weight:700;color:#333;padding:8px 12px;background:#eee;border-radius:5px 5px 0 0;border:1px solid #ddd;border-bottom:none;">Top Five Customers</div>
-					<table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #ddd;">
-						<thead><tr style="background:#f9f9f9;">
-							<th style="padding:6px 10px;text-align:left;">Customer</th>
-							<th style="padding:6px 10px;text-align:left;">Customer Name</th>
-							<th style="padding:6px 10px;text-align:right;">Amount</th>
-						</tr></thead>
-						<tbody id="top-customers-tbody"></tbody>
-					</table>
-				</div>
-				<div style="flex:1;">
-					<div style="font-size:13px;font-weight:700;color:#333;padding:8px 12px;background:#eee;border-radius:5px 5px 0 0;border:1px solid #ddd;border-bottom:none;">Top Ten Items</div>
-					<table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #ddd;">
-						<thead><tr style="background:#f9f9f9;">
-							<th style="padding:6px 10px;text-align:left;">Item Name</th>
-							<th style="padding:6px 10px;text-align:right;">Qty</th>
-							<th style="padding:6px 10px;text-align:right;">Amount</th>
-						</tr></thead>
-						<tbody id="top-items-tbody"></tbody>
-					</table>
-				</div>
-			</div>
-
 			<!-- CHARTS -->
 			<div style="display:flex;gap:16px;">
 				<div style="flex:1;">
@@ -238,6 +273,12 @@ frappe.pages['sales-data'].on_page_load = function(wrapper) {
 		</div>
 	`);
 
+	function set_default_dates() {
+		const today = frappe.datetime.get_today();
+		$('#sd-from-date').val(`${today.slice(0, 4)}-01-01`);
+		$('#sd-to-date').val(today);
+	}
+	set_default_dates();
 
 	// ── Frappe Link Controls — price page se liya yehi exact idea ────
 	function make_link(wrapper_id, doctype, placeholder) {
@@ -273,8 +314,7 @@ frappe.pages['sales-data'].on_page_load = function(wrapper) {
 	$('#sd-apply-btn').on('click',               () => view.load_data());
 	$('#sd-from-date, #sd-to-date').on('change', () => view.load_data());
 	$('#sd-clear-btn').on('click', () => {
-		from_date_ctrl.val('');
-		to_date_ctrl.val('');
+		set_default_dates();
 		customer_ctrl.set_value('');
 		customer_group_ctrl.set_value('');
 		item_ctrl.set_value('');
@@ -323,9 +363,10 @@ frappe.pages['sales-data'].on_page_load = function(wrapper) {
 		render() {
 			this.render_badges();
 			this.render_kpis();
-			this.render_table();
+			this.render_filtered_charts();
 			this.render_top_customers();
 			this.render_top_items();
+			this.render_table();
 			this.render_charts();
 		},
 
@@ -352,11 +393,13 @@ frappe.pages['sales-data'].on_page_load = function(wrapper) {
 			let cost   = d.reduce((s,r) => s + (r.cost||0), 0);
 			let margin = d.reduce((s,r) => s + (r.margin||0), 0);
 			let pct    = amount ? (margin / amount * 100) : 0;
+			let roi    = cost ? ((amount - cost) / cost * 100) : 0;
 			$('#kpi-qty').text(this.n(qty, 0));
 			$('#kpi-amount').text(this.n(amount, 0));
 			$('#kpi-cost').text(this.n(cost, 2));
 			$('#kpi-margin').text(this.n(margin, 2));
 			$('#kpi-margin-pct').text(pct.toFixed(1) + '%');
+			$('#kpi-roi').text(roi.toFixed(1) + '%');
 		},
 
 		render_table() {
@@ -414,6 +457,133 @@ frappe.pages['sales-data'].on_page_load = function(wrapper) {
 					<td style="padding:6px 10px;text-align:right;">${this.n(e[1].qty,0)}</td>
 					<td style="padding:6px 10px;text-align:right;">${this.n(e[1].amount,0)}</td>
 				</tr>`).join('') : `<tr><td colspan="3" style="text-align:center;padding:30px;color:#aaa;">No data</td></tr>`);
+		},
+
+		render_filtered_charts() {
+			let groups = {};
+			(this.data || []).forEach(r => {
+				let group = r.item_group || 'Unknown';
+				if (!groups[group]) groups[group] = { sales: 0, cost: 0 };
+				groups[group].sales += Number(r.amount) || 0;
+				groups[group].cost += Number(r.cost) || 0;
+			});
+
+			let labels = Object.keys(groups);
+			let sales = labels.map(group => groups[group].sales);
+			let costs = labels.map(group => groups[group].cost);
+			let roi = labels.map(group => groups[group].cost
+				? ((groups[group].sales - groups[group].cost) / groups[group].cost) * 100
+				: 0);
+
+			load_apexcharts().then(() => {
+				this.filtered_chart_instances = this.filtered_chart_instances || [];
+				this.filtered_chart_instances.forEach(chart => chart.destroy());
+				this.filtered_chart_instances = [];
+
+				const selectors = [
+					'#chart-filtered-item-group',
+					'#chart-filtered-sales-cost',
+					'#chart-filtered-roi'
+				];
+				selectors.forEach(selector => $(selector).empty());
+
+				if (!labels.length) {
+					selectors.forEach(selector => {
+						$(selector).html('<p style="text-align:center;color:#94a3b8;padding:100px 0;">No data</p>');
+					});
+					return;
+				}
+
+				const money = value => Number(value).toLocaleString('en', {
+					minimumFractionDigits: 0,
+					maximumFractionDigits: 0
+				});
+				const charts = [
+					[
+						'#chart-filtered-item-group',
+						{
+							series: sales,
+							labels,
+							chart: { type: 'donut', height: 300 },
+							colors: ['#1689f8', '#00a878', '#d18b00', '#f0445e', '#8265d4', '#10a3d8', '#58b368'],
+							stroke: { width: 1, colors: ['#fff'] },
+							plotOptions: {
+								pie: {
+									donut: {
+										size: '62%',
+										labels: {
+											show: true,
+											total: {
+												show: true,
+												label: 'Total Sales',
+												color: '#64748b',
+												formatter: chart => money(chart.globals.seriesTotals.reduce((sum, value) => sum + value, 0))
+											}
+										}
+									}
+								}
+							},
+							legend: {
+								position: 'left',
+								fontSize: '12px',
+								itemMargin: { vertical: 4 },
+								formatter: (label, options) => {
+									const value = options.w.globals.series[options.seriesIndex];
+									const total = options.w.globals.seriesTotals.reduce((sum, amount) => sum + amount, 0);
+									const percent = total ? (value / total * 100).toFixed(1) : '0.0';
+									return `${label} - ${money(value)} (${percent}%)`;
+								}
+							},
+							dataLabels: { enabled: false },
+							tooltip: { y: { formatter: value => money(value) } }
+						}
+					],
+					[
+						'#chart-filtered-sales-cost',
+						{
+							series: [
+								{ name: 'Sales', data: sales },
+								{ name: 'Cost of Sales', data: costs }
+							],
+							chart: { type: 'line', height: 300, toolbar: { show: false } },
+							colors: ['#2563eb', '#c084fc'],
+							stroke: { curve: 'smooth', width: 3 },
+							markers: { size: 0, hover: { size: 5 } },
+							xaxis: { categories: labels, labels: { rotate: -45, style: { fontSize: '10px' } } },
+							yaxis: { labels: { formatter: value => money(value) } },
+							legend: { position: 'bottom', horizontalAlign: 'left', fontSize: '13px', fontWeight: 600 },
+							dataLabels: { enabled: false },
+							tooltip: { y: { formatter: value => money(value) } }
+						}
+					],
+					[
+						'#chart-filtered-roi',
+						{
+							series: [{ name: 'ROI', data: roi }],
+							chart: { type: 'line', height: 300, toolbar: { show: false } },
+							colors: ['#7e57c2'],
+							stroke: { curve: 'smooth', width: 3 },
+							markers: { size: 0, hover: { size: 5 } },
+							xaxis: { categories: labels, labels: { rotate: -45, style: { fontSize: '10px' } } },
+							yaxis: { labels: { formatter: value => `${value.toFixed(1)}%` } },
+							legend: { position: 'bottom', horizontalAlign: 'left', fontSize: '13px', fontWeight: 600 },
+							dataLabels: { enabled: false },
+							tooltip: { y: { formatter: value => `${value.toFixed(2)}%` } }
+						}
+					]
+				];
+				charts.forEach(([selector, options]) => {
+					const chart = new ApexCharts(document.querySelector(selector), options);
+					this.filtered_chart_instances.push(chart);
+					chart.render();
+				});
+			}).catch(error => {
+				frappe.msgprint({
+					title: 'Chart Error',
+					message: error.message || 'Could not load charts.',
+					indicator: 'red'
+				});
+			});
 		},
 
 		render_charts() {
