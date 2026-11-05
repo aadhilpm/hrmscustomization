@@ -140,52 +140,93 @@ def get_financial_ratios(company=None, from_date=None, to_date=None):
     if to_date < from_date:
         frappe.throw("To Date cannot be before From Date.")
 
-    rows = frappe.db.sql(
-        """
-        SELECT
-            acc.root_type,
-            IFNULL(acc.include_in_gross, 0) AS include_in_gross,
-            IFNULL(acc.account_type, '') AS account_type,
-            SUM(gle.debit) AS debit,
-            SUM(gle.credit) AS credit
-        FROM `tabGL Entry` gle
-        INNER JOIN `tabAccount` acc ON acc.name = gle.account
-        WHERE gle.company = %(company)s
-            AND gle.posting_date BETWEEN %(from_date)s AND %(to_date)s
-            AND gle.docstatus = 1
-            AND gle.is_cancelled = 0
-            AND gle.voucher_type != 'Period Closing Voucher'
-            AND acc.root_type IN ('Income', 'Expense')
-        GROUP BY acc.root_type, acc.include_in_gross, acc.account_type
-        """,
-        {"company": company, "from_date": from_date, "to_date": to_date},
-        as_dict=True,
-    )
+    category_totals = []
+    if (
+        frappe.db.has_column("Account", "custom_pl_report_category")
+        and frappe.db.table_exists("PL Category")
+        and frappe.db.table_exists("PL Category Group")
+    ):
+        category_totals = frappe.db.sql(
+            """
+            SELECT
+                plg.name1 AS category_group,
+                SUM(gle.credit - gle.debit) AS amount
+            FROM `tabGL Entry` gle
+            INNER JOIN `tabAccount` acc ON acc.name = gle.account
+            INNER JOIN `tabPL Category` plc ON plc.name = acc.custom_pl_report_category
+            INNER JOIN `tabPL Category Group` plg ON plg.name = plc.category_group
+            WHERE gle.company = %(company)s
+                AND acc.company = %(company)s
+                AND acc.is_group = 0
+                AND acc.report_type = 'Profit and Loss'
+                AND gle.posting_date BETWEEN %(from_date)s AND %(to_date)s
+                AND gle.docstatus = 1
+                AND gle.is_cancelled = 0
+                AND gle.voucher_type != 'Period Closing Voucher'
+            GROUP BY plg.name1
+            """,
+            {"company": company, "from_date": from_date, "to_date": to_date},
+            as_dict=True,
+        )
 
-    income = 0
-    gross_income = 0
-    expenses = 0
-    cost_of_sales = 0
-    operating_expenses = 0
-    for row in rows:
-        debit = flt(row.debit)
-        credit = flt(row.credit)
-        is_gross = bool(row.include_in_gross)
-        if row.root_type == "Income":
-            amount = credit - debit
-            income += amount
-            if is_gross:
-                gross_income += amount
-        else:
-            amount = debit - credit
-            expenses += amount
-            if is_gross:
-                cost_of_sales += amount
-            elif row.account_type != "Tax":
-                operating_expenses += amount
+    if category_totals:
+        group_totals = {
+            (row.category_group or "").strip().lower(): flt(row.amount)
+            for row in category_totals
+        }
+        income = group_totals.get("revenue", 0)
+        cost_of_sales_signed = group_totals.get("cost of revenue", 0)
+        cost_of_sales = abs(cost_of_sales_signed)
+        operating_expenses = abs(group_totals.get("operating expenses", 0))
+        gross_profit = income + cost_of_sales_signed
+        net_income = sum(group_totals.values())
+    else:
+        rows = frappe.db.sql(
+            """
+            SELECT
+                acc.root_type,
+                IFNULL(acc.include_in_gross, 0) AS include_in_gross,
+                IFNULL(acc.account_type, '') AS account_type,
+                SUM(gle.debit) AS debit,
+                SUM(gle.credit) AS credit
+            FROM `tabGL Entry` gle
+            INNER JOIN `tabAccount` acc ON acc.name = gle.account
+            WHERE gle.company = %(company)s
+                AND gle.posting_date BETWEEN %(from_date)s AND %(to_date)s
+                AND gle.docstatus = 1
+                AND gle.is_cancelled = 0
+                AND gle.voucher_type != 'Period Closing Voucher'
+                AND acc.root_type IN ('Income', 'Expense')
+            GROUP BY acc.root_type, acc.include_in_gross, acc.account_type
+            """,
+            {"company": company, "from_date": from_date, "to_date": to_date},
+            as_dict=True,
+        )
 
-    gross_profit = gross_income - cost_of_sales
-    net_income = income - expenses
+        income = 0
+        gross_income = 0
+        expenses = 0
+        cost_of_sales = 0
+        operating_expenses = 0
+        for row in rows:
+            debit = flt(row.debit)
+            credit = flt(row.credit)
+            is_gross = bool(row.include_in_gross)
+            if row.root_type == "Income":
+                amount = credit - debit
+                income += amount
+                if is_gross:
+                    gross_income += amount
+            else:
+                amount = debit - credit
+                expenses += amount
+                if is_gross:
+                    cost_of_sales += amount
+                elif row.account_type != "Tax":
+                    operating_expenses += amount
+
+        gross_profit = gross_income - cost_of_sales
+        net_income = income - expenses
 
     def ratio(numerator, denominator):
         return round(numerator / denominator * 100, 2) if denominator else 0
