@@ -15,6 +15,12 @@ frappe.query_reports["Sales Data"] = {
             fieldtype: "Date"
         },
         {
+            fieldname: "company",
+            label: "Company",
+            fieldtype: "Link",
+            options: "Company"
+        },
+        {
             fieldname: "customer",
             label: "Customer",
             fieldtype: "Link",

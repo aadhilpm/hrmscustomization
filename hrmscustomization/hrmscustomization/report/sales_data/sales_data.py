@@ -1,5 +1,5 @@
 import frappe
-from frappe.utils import flt
+from frappe.utils import flt, getdate
 
 def execute(filters=None):
     if not filters:
@@ -36,6 +36,9 @@ def get_columns():
 
 def get_conditions(filters):
     conditions = "WHERE si.docstatus = 1 AND si.is_return = 0"
+
+    if filters.get("company"):
+        conditions += " AND si.company = %(company)s"
 
     if filters.get("from_date"):
         conditions += " AND si.posting_date >= %(from_date)s"
@@ -121,3 +124,84 @@ def get_data(filters):
 
         {conditions}
     """, filters, as_dict=1)
+
+
+@frappe.whitelist()
+def get_financial_ratios(company=None, from_date=None, to_date=None):
+    if not company:
+        company = frappe.defaults.get_user_default("Company")
+    if not company:
+        frappe.throw("Select a Company to calculate financial ratios.")
+    if not from_date or not to_date:
+        frappe.throw("From Date and To Date are required to calculate financial ratios.")
+
+    from_date = getdate(from_date)
+    to_date = getdate(to_date)
+    if to_date < from_date:
+        frappe.throw("To Date cannot be before From Date.")
+
+    rows = frappe.db.sql(
+        """
+        SELECT
+            acc.root_type,
+            IFNULL(acc.include_in_gross, 0) AS include_in_gross,
+            IFNULL(acc.account_type, '') AS account_type,
+            SUM(gle.debit) AS debit,
+            SUM(gle.credit) AS credit
+        FROM `tabGL Entry` gle
+        INNER JOIN `tabAccount` acc ON acc.name = gle.account
+        WHERE gle.company = %(company)s
+            AND gle.posting_date BETWEEN %(from_date)s AND %(to_date)s
+            AND gle.docstatus = 1
+            AND gle.is_cancelled = 0
+            AND gle.voucher_type != 'Period Closing Voucher'
+            AND acc.root_type IN ('Income', 'Expense')
+        GROUP BY acc.root_type, acc.include_in_gross, acc.account_type
+        """,
+        {"company": company, "from_date": from_date, "to_date": to_date},
+        as_dict=True,
+    )
+
+    income = 0
+    gross_income = 0
+    expenses = 0
+    cost_of_sales = 0
+    operating_expenses = 0
+    for row in rows:
+        debit = flt(row.debit)
+        credit = flt(row.credit)
+        is_gross = bool(row.include_in_gross)
+        if row.root_type == "Income":
+            amount = credit - debit
+            income += amount
+            if is_gross:
+                gross_income += amount
+        else:
+            amount = debit - credit
+            expenses += amount
+            if is_gross:
+                cost_of_sales += amount
+            elif row.account_type != "Tax":
+                operating_expenses += amount
+
+    gross_profit = gross_income - cost_of_sales
+    net_income = income - expenses
+
+    def ratio(numerator, denominator):
+        return round(numerator / denominator * 100, 2) if denominator else 0
+
+    values = [
+        ("Cost of Sales Ratio", "Cost of Sales ÷ Income × 100", ratio(cost_of_sales, income)),
+        ("Gross Profit Margin", "Gross Profit ÷ Income × 100", ratio(gross_profit, income)),
+        ("Operating Expense Ratio", "Operating Expenses ÷ Income × 100", ratio(operating_expenses, income)),
+        ("Net Profit Margin", "Net Profit / Loss ÷ Income × 100", ratio(net_income, income)),
+        ("Gross Return on Cost", "Gross Profit ÷ Cost of Sales × 100", ratio(gross_profit, cost_of_sales)),
+        ("Net Return on Cost", "Net Profit / Loss ÷ Cost of Sales × 100", ratio(net_income, cost_of_sales)),
+    ]
+
+    return {
+        "rows": [
+            {"label": label, "formula": formula, "value": value, "value_fmt": f"{value:.2f}%"}
+            for label, formula, value in values
+        ]
+    }
