@@ -1,0 +1,9 @@
+{
+ "doctype": "Page",
+ "name": "construction-executive-dashboard",
+ "page_name": "construction-executive-dashboard",
+ "title": "Construction Executive Dashboard",
+ "module": "Hrmscustomization",
+ "standard": "Yes",
+ "roles": [{"role": "System Manager"}, {"role": "Accounts Manager"}, {"role": "Projects Manager"}]
+}
