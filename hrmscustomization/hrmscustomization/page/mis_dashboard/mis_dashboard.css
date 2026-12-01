@@ -1,4 +1,4 @@
-﻿.tfd{
+.tfd{
   --navy:#002741;--navy-80:#335267;--navy-60:#667d8d;--navy-40:#99a9b3;--navy-20:#ccd4d9;
   --sand:#edd6c8;--sand-60:#f4e6de;--sand-40:#f8efe9;--sand-20:#fbf7f4;
   --burg:#9b153e;--burg-60:#c3738b;--burg-40:#d7a1b2;--burg-20:#ebd0d8;
@@ -308,4 +308,3 @@
 .tfd .toast{max-width:min(560px,calc(100vw - 32px));display:block;border:0;backdrop-filter:none}
 .tfd .icon-btn{box-shadow:none;line-height:1}
 .tfd select,.tfd input{box-shadow:none}
-

@@ -1,14 +1,29 @@
 {
+ "content": null,
+ "creation": "2026-12-01 22:56:26.106735",
+ "docstatus": 0,
  "doctype": "Page",
- "name": "mis-dashboard",
- "page_name": "mis-dashboard",
- "title": "MIS DASHBOARD",
+ "idx": 0,
+ "modified": "2026-12-01 22:56:39.504188",
+ "modified_by": "Administrator",
  "module": "Hrmscustomization",
- "standard": "Yes",
- "system_page": 0,
+ "name": "mis-dashboard",
+ "owner": "Administrator",
+ "page_name": "mis-dashboard",
  "roles": [
-  {"role": "System Manager"},
-  {"role": "Accounts Manager"},
-  {"role": "Accounts User"}
- ]
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Accounts Manager"
+  },
+  {
+   "role": "Accounts User"
+  }
+ ],
+ "script": null,
+ "standard": "Yes",
+ "style": null,
+ "system_page": 0,
+ "title": "MIS DASHBOARD"
 }

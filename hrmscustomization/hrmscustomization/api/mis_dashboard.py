@@ -1,4 +1,4 @@
-﻿"""MIS Dashboard API for the Hrmscustomization app.
+"""MIS Dashboard API for the Hrmscustomization app.
 
 Reads the general ledger with direct SQL (fast, one round trip per dataset) and
 enforces access itself:
@@ -28,7 +28,7 @@ from frappe import _
 from frappe.utils import cint, getdate, now, today
 
 ALLOWED_ROLES = ("System Manager", "Accounts Manager", "Accounts User")
-CACHE_PREFIX = "hrmscustomization:fin_dashboard:"
+CACHE_PREFIX = "hrmscustomization:mis_dashboard:"
 CACHE_TTL = 300  # seconds
 
 # Parent groups whose children are reported by their own account name.
@@ -329,7 +329,3 @@ def build_bs(rows, leaf, parents):
 		v[0] += b0
 		v[1] += b1
 	return {co: {k: [round(v[0]), round(v[1])] for k, v in d.items()} for co, d in out.items()}
-
-
-
-

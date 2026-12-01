@@ -1,4 +1,4 @@
-﻿// MIS Dashboard for Hrmscustomization
+// MIS Dashboard for Hrmscustomization
 // For license information, please see license.txt
 //
 // Hrmscustomization > MIS DASHBOARD
@@ -18,7 +18,7 @@ const ENT_KIND = {'__all':'Combined'};
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const MONTHS_L = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const PAGES = {overview:'Overview', trends:'Trends', statements:'Statements', flow:'P&L Flow'};
-const TITLES = {overview:['FINANCIAL OVERVIEW','Ø§Ù„Ù†Ø¸Ø±Ø© Ø§Ù„Ù…Ø§Ù„ÙŠØ©'], trends:['FINANCIAL TRENDS','Ø§Ù„Ø§ØªØ¬Ø§Ù‡Ø§Øª Ø§Ù„Ù…Ø§Ù„ÙŠØ©'], statements:['FINANCIAL STATEMENTS','Ø§Ù„Ù‚ÙˆØ§Ø¦Ù… Ø§Ù„Ù…Ø§Ù„ÙŠØ©'], flow:['P&L FLOW','ØªØ¯ÙÙ‚ Ø§Ù„Ø£Ø±Ø¨Ø§Ø­ ÙˆØ§Ù„Ø®Ø³Ø§Ø¦Ø±']};
+const TITLES = {overview:['FINANCIAL OVERVIEW','النظرة المالية'], trends:['FINANCIAL TRENDS','الاتجاهات المالية'], statements:['FINANCIAL STATEMENTS','القوائم المالية'], flow:['P&L FLOW','تدفق الأرباح والخسائر']};
 
 const S = {
   raw:null, source:'none', syncedAt:null, status:'idle', error:null,
@@ -43,7 +43,7 @@ const mk = (y,m) => String(y).slice(2)+'-'+pad(m);
 const entName = e => ENT_NAME[e] || (S.raw && S.raw.companies && (S.raw.companies.find(c => c.name === e) || {}).label) || e;
 const MINUS = '\u2212';
 function fmtC(v, opts={}){ // compact QAR
-  if (v == null || !isFinite(v)) return 'â€”';
+  if (v == null || !isFinite(v)) return '—';
   const a = Math.abs(v), sg = v < 0 ? MINUS : (opts.plus && v > 0 ? '+' : '');
   let s;
   if (a >= 1e6) s = (a/1e6).toFixed(a >= 1e7 ? 1 : 2) + 'M';
@@ -51,19 +51,19 @@ function fmtC(v, opts={}){ // compact QAR
   else s = Math.round(a).toString();
   return sg + s;
 }
-const fmtQ = (v,o) => v == null || !isFinite(v) ? 'â€”' : 'QAR ' + fmtC(v,o);
+const fmtQ = (v,o) => v == null || !isFinite(v) ? '—' : 'QAR ' + fmtC(v,o);
 function fmtN(v){ // full accounting
-  if (v == null || !isFinite(v)) return 'â€”';
+  if (v == null || !isFinite(v)) return '—';
   const r = Math.round(v); const s = Math.abs(r).toLocaleString('en-US');
   return r < 0 ? '(' + s + ')' : s;
 }
-const fmtP = (v, d=1) => v == null || !isFinite(v) ? 'â€”' : (v < 0 ? MINUS : '') + Math.abs(v*100).toFixed(d) + '%';
-const fmtPP = v => v == null || !isFinite(v) ? 'â€”' : (v < 0 ? MINUS : '+') + Math.abs(v*100).toFixed(1) + ' pp';
-const fmtX = (v,d=2) => v == null || !isFinite(v) ? 'n/m' : (v < 0 ? MINUS : '') + Math.abs(v).toFixed(d) + 'Ã—';
+const fmtP = (v, d=1) => v == null || !isFinite(v) ? '—' : (v < 0 ? MINUS : '') + Math.abs(v*100).toFixed(d) + '%';
+const fmtPP = v => v == null || !isFinite(v) ? '—' : (v < 0 ? MINUS : '+') + Math.abs(v*100).toFixed(1) + ' pp';
+const fmtX = (v,d=2) => v == null || !isFinite(v) ? 'n/m' : (v < 0 ? MINUS : '') + Math.abs(v).toFixed(d) + '×';
 const pct = (a,b) => (b == null || !isFinite(b) || b === 0 || a == null) ? null : (a - b) / Math.abs(b);
 const ratio = (a,b) => (b == null || !b || a == null) ? null : a / b;
-function dateLong(iso){ if(!iso) return 'â€”'; const [y,m,d] = iso.split('-').map(Number); return pad(d)+' '+MONTHS_L[m-1]+' '+y; }
-function dateShort(iso){ if(!iso) return 'â€”'; const [y,m,d] = iso.split('-').map(Number); return pad(d)+' '+MONTHS[m-1]+' '+y; }
+function dateLong(iso){ if(!iso) return '—'; const [y,m,d] = iso.split('-').map(Number); return pad(d)+' '+MONTHS_L[m-1]+' '+y; }
+function dateShort(iso){ if(!iso) return '—'; const [y,m,d] = iso.split('-').map(Number); return pad(d)+' '+MONTHS[m-1]+' '+y; }
 const ICON = {
   up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>',
   down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>',
@@ -187,11 +187,11 @@ function monthSegs(from, to){
   return out;
 }
 function fmtRange(a, b){
-  if (!a || !b) return 'â€”';
+  if (!a || !b) return '—';
   const [y1,m1,d1] = parts(a), [y2,m2,d2] = parts(b);
   if (a === b) return `${pad(d1)} ${MONTHS[m1-1]} ${y1}`;
-  if (y1 === y2) return `${pad(d1)} ${MONTHS[m1-1]} â€“ ${pad(d2)} ${MONTHS[m2-1]} ${y2}`;
-  return `${pad(d1)} ${MONTHS[m1-1]} ${y1} â€“ ${pad(d2)} ${MONTHS[m2-1]} ${y2}`;
+  if (y1 === y2) return `${pad(d1)} ${MONTHS[m1-1]} – ${pad(d2)} ${MONTHS[m2-1]} ${y2}`;
+  return `${pad(d1)} ${MONTHS[m1-1]} ${y1} – ${pad(d2)} ${MONTHS[m2-1]} ${y2}`;
 }
 function rangeTag(a, b){ const [y1,m1,d1] = parts(a), [y2,m2,d2] = parts(b);
   if (y1 === y2 && m1 === 1 && d1 === 1 && m2 === 12 && d2 === 31) return String(y1);
@@ -307,7 +307,7 @@ function lineChart(opts){
     const r = el.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width * W;
     let i = Math.round((px - L) / ((W - L - Rr) / Math.max(1, labels.length - 1))); i = Math.max(0, Math.min(labels.length-1, i));
     const cur = el.querySelector('.cursor'); cur.setAttribute('x1', x(i)); cur.setAttribute('x2', x(i)); cur.style.opacity = 1;
-    const rows = tipRows ? tipRows(i) : series.map(s => `<div class="r"><span>${esc(s.name)}</span><b>${s.values[i]==null?'â€”':(pctAxis?fmtP(s.values[i]):fmtQ(s.values[i]))}</b></div>`).join('');
+    const rows = tipRows ? tipRows(i) : series.map(s => `<div class="r"><span>${esc(s.name)}</span><b>${s.values[i]==null?'—':(pctAxis?fmtP(s.values[i]):fmtQ(s.values[i]))}</b></div>`).join('');
     showTip(e, `<h4>${esc(tipTitle(i))}</h4>${rows}`);
   };
   HOVER[id].leave = el => { const c = el.querySelector('.cursor'); if (c) c.style.opacity = 0; };
@@ -333,7 +333,7 @@ function stackChart(opts){
     let up = 0, dn = 0;
     stacks.forEach(s => { const v = s.values[i]||0; if (!v) return;
       const a = v > 0 ? up : dn, b = a + v; if (v > 0) up = b; else dn = b;
-      g += `<rect x="${xo}" y="${y(Math.max(a,b))}" width="${w}" height="${Math.max(1,Math.abs(y(a)-y(b)))}" style="fill:${s.color}"><title>${esc(l)} Â· ${esc(s.name)}: ${fmtQ(v)}</title></rect>`; });
+      g += `<rect x="${xo}" y="${y(Math.max(a,b))}" width="${w}" height="${Math.max(1,Math.abs(y(a)-y(b)))}" style="fill:${s.color}"><title>${esc(l)} · ${esc(s.name)}: ${fmtQ(v)}</title></rect>`; });
     if (tot[i] || neg[i]) g += `<text x="${xo + w/2}" y="${y(up) - 6}" text-anchor="middle" font-size="11" font-weight="600" style="fill:var(--ink-strong)">${fmtC(up+dn)}</text>`;
     g += `<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11.5" style="fill:var(--muted)">${esc(l)}</text>`;
   });
@@ -408,7 +408,7 @@ function sankey(nodes, links, {height=520, width=0}={}){
   let g = '';
   links.forEach(l => { const s = byId[l.s], t = byId[l.t], h = l.v * scale;
     const x0 = s.x + NW, x1 = t.x, y0 = s.y + s.oy, y1 = t.y + t.iy; s.oy += h; t.iy += h; const xm = (x0 + x1) / 2;
-    g += `<path d="M${x0} ${y0}C${xm} ${y0} ${xm} ${y1} ${x1} ${y1}L${x1} ${y1+h}C${xm} ${y1+h} ${xm} ${y0+h} ${x0} ${y0+h}Z" style="fill:${l.color||'var(--flow-profit)'}"><title>${esc(s.label)} â†’ ${esc(t.label)}: ${fmtQ(l.v)}</title></path>`; });
+    g += `<path d="M${x0} ${y0}C${xm} ${y0} ${xm} ${y1} ${x1} ${y1}L${x1} ${y1+h}C${xm} ${y1+h} ${xm} ${y0+h} ${x0} ${y0+h}Z" style="fill:${l.color||'var(--flow-profit)'}"><title>${esc(s.label)} → ${esc(t.label)}: ${fmtQ(l.v)}</title></path>`; });
   nodes.forEach(n => {
     g += `<rect x="${n.x}" y="${n.y}" width="${NW}" height="${n.h}" rx="3" style="fill:${n.color}"><title>${esc(n.label)}: ${fmtQ(n.value ?? n.size)}</title></rect>`;
     const last = n.col === cols - 1 && cols > 1; const lx = n.x + NW + 10; const cy = n.y + n.h/2;
@@ -455,7 +455,7 @@ function periodBar(){
     <div class="pb-quick" role="group" aria-label="Quick periods">${chips}</div>
     <div class="pb-range">
       <div class="field"><label for="dFrom">From</label><input type="date" id="dFrom" class="date" value="${p.from}" min="${dataStart()}" max="${R.asof}"></div>
-      <span class="pb-arrow" aria-hidden="true">â†’</span>
+      <span class="pb-arrow" aria-hidden="true">→</span>
       <div class="field"><label for="dTo">To</label><input type="date" id="dTo" class="date" value="${p.to}" min="${dataStart()}" max="${R.asof}"></div>
       <div class="pb-cmp"><span>Compared with</span><strong>${p.cmp ? esc(p.cmp) : 'No comparison'}</strong></div>
     </div>
@@ -518,14 +518,14 @@ function pageOverview(){
   // revenue mix
   const mix = topN(cur.rev, 6, 'Other revenue');
   const mixItems = mix.map(([n,v],i) => ({name:n, value:v, color:COLORS[i % COLORS.length]}));
-  const mixHTML = cur.gross > 0 ? `<div class="mix">${donut(mixItems, cur.net, 'Net revenue')}<ul>${mixItems.map(it=>`<li><span class="sw" style="background:${it.color}"></span><span class="n">${esc(it.name)}</span><span class="v num">${fmtQ(it.value)}</span><span class="p">${fmtP(it.value/cur.gross)} of gross revenue${prev&&prev.rev[it.name]!=null?` Â· ${fmtC(it.value-prev.rev[it.name],{plus:true})} vs prior year`:''}</span></li>`).join('')}${cur.disc?`<li><span class="sw" style="background:var(--burg-20)"></span><span class="n">Less sales discounts</span><span class="v num">${fmtQ(-cur.disc)}</span><span class="p">${fmtP(cur.disc/cur.gross)} of gross revenue</span></li>`:''}</ul></div>` : '<p class="sub">No revenue posted in this period.</p>';
+  const mixHTML = cur.gross > 0 ? `<div class="mix">${donut(mixItems, cur.net, 'Net revenue')}<ul>${mixItems.map(it=>`<li><span class="sw" style="background:${it.color}"></span><span class="n">${esc(it.name)}</span><span class="v num">${fmtQ(it.value)}</span><span class="p">${fmtP(it.value/cur.gross)} of gross revenue${prev&&prev.rev[it.name]!=null?` · ${fmtC(it.value-prev.rev[it.name],{plus:true})} vs prior year`:''}</span></li>`).join('')}${cur.disc?`<li><span class="sw" style="background:var(--burg-20)"></span><span class="n">Less sales discounts</span><span class="v num">${fmtQ(-cur.disc)}</span><span class="p">${fmtP(cur.disc/cur.gross)} of gross revenue</span></li>`:''}</ul></div>` : '<p class="sub">No revenue posted in this period.</p>';
   const labels = MONTHS;
   const trend = lineChart({labels, height:300, series:[
       ...(hasPY ? [{name:String(pyear), values:mPY, color:'var(--py)', dash:true, width:2}] : []),
       {name:String(year), values:mCY, color:'var(--cy)', area:true, dots:true, width:2.6}],
     tipTitle:i => `${MONTHS_L[i]}`,
     tipRows:i => { const c = mCY[i], pv = mPY[i]; const yoy = pct(c, pv);
-      return `${MS.partial[i]?`<div class="r"><span>To ${dateShort(p.to)}</span><b></b></div>`:''}<div class="r"><span>${year}</span><b>${c==null?'After period end':fmtQ(c)}</b></div>${hasPY?`<div class="r"><span>${pyear}</span><b>${fmtQ(pv)}</b></div><div class="r"><span>Change</span><b>${yoy==null?'â€”':(yoy>=0?'+':MINUS)+Math.abs(yoy*100).toFixed(1)+'%'}</b></div>`:''}`; }});
+      return `${MS.partial[i]?`<div class="r"><span>To ${dateShort(p.to)}</span><b></b></div>`:''}<div class="r"><span>${year}</span><b>${c==null?'After period end':fmtQ(c)}</b></div>${hasPY?`<div class="r"><span>${pyear}</span><b>${fmtQ(pv)}</b></div><div class="r"><span>Change</span><b>${yoy==null?'—':(yoy>=0?'+':MINUS)+Math.abs(yoy*100).toFixed(1)+'%'}</b></div>`:''}`; }});
   return header() + dataChecks(cur, e) + `<section class="grid kpis" aria-label="Key figures">${kpis}</section>
   <section class="grid g-2-1"><article class="card"><div class="card-head"><div><h3>Revenue breakdown</h3><p class="sub">${esc(p.label)}, by income account</p></div></div>${mixHTML}</article>
   <article class="card"><div class="card-head"><div><h3>Revenue trend</h3><p class="sub">Net revenue by month, QAR</p></div><div class="legend"><span><span class="sw line" style="background:var(--cy)"></span>${year}</span>${hasPY?`<span><span class="sw dash"></span>${pyear}</span>`:''}</div></div>${trend}</article></section>` + foot();
@@ -566,12 +566,12 @@ function pageTrends(){
       return `<article class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:13px;font-weight:500;color:var(--muted)">${lab}</span>${chip(pct(v,pv),true)}</div><div class="kpi"><div class="val"><span class="cur">QAR</span><b class="num ${v<0?'neg':''}" style="font-size:24px">${fmtC(v)}</b></div></div>${spark(mCY(a=>a[k]), mPY(a=>a[k]), col)}<p class="sub">${year} monthly, ${pyear} dashed</p></article>`; };
     // cost comparison
     const lines = {};
-    Object.entries(cur.cogs).forEach(([k,v]) => lines['Cost of revenue Â· '+k] = [v, prev?.cogs[k]||0, k, 'Cost of revenue']);
-    Object.entries(cur.opex).forEach(([k,v]) => lines['Opex Â· '+k] = [v, prev?.opex[k]||0, k, 'Operating expense']);
+    Object.entries(cur.cogs).forEach(([k,v]) => lines['Cost of revenue · '+k] = [v, prev?.cogs[k]||0, k, 'Cost of revenue']);
+    Object.entries(cur.opex).forEach(([k,v]) => lines['Opex · '+k] = [v, prev?.opex[k]||0, k, 'Operating expense']);
     if (cur.da) lines['da'] = [cur.da, prev?.da||0, 'Depreciation & amortisation', 'Non-cash'];
     if (cur.int) lines['int'] = [cur.int, prev?.int||0, 'Interest expense', 'Finance cost'];
-    if (prev){ Object.entries(prev.cogs).forEach(([k,v]) => { if (!lines['Cost of revenue Â· '+k]) lines['Cost of revenue Â· '+k] = [0, v, k, 'Cost of revenue']; });
-      Object.entries(prev.opex).forEach(([k,v]) => { if (!lines['Opex Â· '+k]) lines['Opex Â· '+k] = [0, v, k, 'Operating expense']; }); }
+    if (prev){ Object.entries(prev.cogs).forEach(([k,v]) => { if (!lines['Cost of revenue · '+k]) lines['Cost of revenue · '+k] = [0, v, k, 'Cost of revenue']; });
+      Object.entries(prev.opex).forEach(([k,v]) => { if (!lines['Opex · '+k]) lines['Opex · '+k] = [0, v, k, 'Operating expense']; }); }
     const arr = Object.values(lines).filter(x => Math.abs(x[0]) > 0.5 || Math.abs(x[1]) > 0.5).sort((a,b) => Math.max(b[0],b[1]) - Math.max(a[0],a[1])).slice(0, 12);
     const mx = Math.max(1, ...arr.map(x => Math.max(Math.abs(x[0]), Math.abs(x[1]))));
     const totalCost = cur.cogsT + cur.opexT + cur.da + cur.int; const prevCost = prev ? prev.cogsT + prev.opexT + prev.da + prev.int : null;
@@ -617,8 +617,8 @@ function plTable(cur, prev, p){
     if (r.sec) return `<tr class="sec"><td colspan="6">${esc(r.sec.toUpperCase())}</td></tr>`;
     const v = r.pv == null ? null : r.c - r.pv; const vp = r.pv == null ? null : pct(r.c, r.pv);
     const cls = v == null || Math.abs(v) < 0.5 ? '' : (v >= 0 ? 'fav' : 'adv');
-    const pctTxt = vp == null ? 'â€”' : (vp>=0?'+':MINUS) + Math.abs(vp*100).toFixed(1) + '%';
-    return `<tr class="${r.cls}"><td>${esc(r.label)}</td><td class="num">${fmtN(r.c)}</td><td class="num">${r.pv==null?'â€”':fmtN(r.pv)}</td><td class="num ${cls}">${v==null?'â€”':(v>=0?'+':'')+fmtN(v)}</td><td class="num ${cls}">${pctTxt}</td><td class="num">${fmtP(ratio(r.c, cur.net))}</td></tr>`; }).join('');
+    const pctTxt = vp == null ? '—' : (vp>=0?'+':MINUS) + Math.abs(vp*100).toFixed(1) + '%';
+    return `<tr class="${r.cls}"><td>${esc(r.label)}</td><td class="num">${fmtN(r.c)}</td><td class="num">${r.pv==null?'—':fmtN(r.pv)}</td><td class="num ${cls}">${v==null?'—':(v>=0?'+':'')+fmtN(v)}</td><td class="num ${cls}">${pctTxt}</td><td class="num">${fmtP(ratio(r.c, cur.net))}</td></tr>`; }).join('');
   return `<div class="tbl-wrap"><table class="fs"><caption class="sr">Profit and loss statement</caption><thead><tr><th scope="col">LINE ITEM</th><th scope="col">${esc(p.label.toUpperCase())}</th><th scope="col">${esc((p.cmp||'PRIOR YEAR').toUpperCase())}</th><th scope="col">VAR QAR</th><th scope="col">VAR %</th><th scope="col">% OF REVENUE</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function bsTable(b){
@@ -644,7 +644,7 @@ function bsTable(b){
     const ch = c - a, cp = pct(c, a);
     const good = assetKeys.has(k) || ['eq','cap','pca','re','pl'].includes(k) ? ch >= 0 : ch <= 0;
     const cl = Math.abs(ch) < 0.5 || k == null ? '' : (good ? 'fav' : 'adv');
-    return `<tr class="${cls}"><td>${esc(lab)}</td><td class="num">${fmtN(c)}</td><td class="num">${fmtN(a)}</td><td class="num ${cl}">${(ch>=0?'+':'')+fmtN(ch)}</td><td class="num ${cl}">${cp==null?'â€”':(cp>=0?'+':MINUS)+Math.abs(cp*100).toFixed(1)+'%'}</td></tr>`; }).join('');
+    return `<tr class="${cls}"><td>${esc(lab)}</td><td class="num">${fmtN(c)}</td><td class="num">${fmtN(a)}</td><td class="num ${cl}">${(ch>=0?'+':'')+fmtN(ch)}</td><td class="num ${cl}">${cp==null?'—':(cp>=0?'+':MINUS)+Math.abs(cp*100).toFixed(1)+'%'}</td></tr>`; }).join('');
   return `<div class="tbl-wrap"><table class="fs"><caption class="sr">Balance sheet</caption><thead><tr><th scope="col">LINE ITEM</th><th scope="col">${esc(d1.toUpperCase())}</th><th scope="col">${esc(d0.toUpperCase())}</th><th scope="col">CHANGE QAR</th><th scope="col">CHANGE %</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function ratioData(e){
@@ -682,10 +682,10 @@ function pageStatements(){
       return `<li><span class="n">${lab}${hint?`<small>${hint}</small>`:''}</span><span class="v num">${v==null?'n/m':fmt(v)}</span>${ch}</li>`; };
     const card = (t, sub, items) => `<article class="card"><h3>${t}</h3><p class="sub">${sub}</p><ul class="rl">${items}</ul></article>`;
     body = `<p class="sub" style="margin:0">Current: ${esc(r.nowLabel)}. ${r.then?`Change measured against ${esc(r.thenLabel)}.`:''} Return and turnover ratios are annualised. n/m means not meaningful, for example a return on negative equity.</p>
-    <section class="grid g-2 ratios">${card('Profitability','Share of net revenue', row('Gross margin','gm',fmtP,true)+row('EBITDA margin','em',fmtP,true)+row('Operating margin','om',fmtP,true)+row('Net margin','nm',fmtP,true)+row('Return on assets','roa',fmtP,true,'Annualised net income Ã· total assets')+row('Return on equity','roe',fmtP,true, r.now.eqv<=0?'Equity is negative':'Annualised net income Ã· equity'))}
-    ${card('Liquidity','Ability to meet short-term obligations', row('Current ratio','cur',fmtX,true,'Current assets Ã· current liabilities')+row('Quick ratio','quick',fmtX,true,'Excludes inventory')+row('Cash ratio','cash',fmtX,true)+row('Working capital','wc',fmtQ,true))}
-    ${card('Leverage','Funding structure', row('Debt to equity','de',fmtX,false,'Loans and borrowings Ã· equity')+row('Debt to assets','da',fmtP,false)+row('Liabilities to assets','la',fmtP,false)+row('Interest coverage','ic',fmtX,true,'EBIT Ã· interest expense'))}
-    ${card('Efficiency','Use of assets and working capital', row('Asset turnover','at',fmtX,true,'Annualised net revenue Ã· total assets')+row('Days sales outstanding','dso',fmtD,false,'Trade receivables Ã· net revenue')+row('Days inventory outstanding','dio',fmtD,false,'Inventory Ã· total cost of revenue')+row('Days payables outstanding','dpo',fmtD,true,'Trade payables Ã· total cost of revenue'))}</section>`;
+    <section class="grid g-2 ratios">${card('Profitability','Share of net revenue', row('Gross margin','gm',fmtP,true)+row('EBITDA margin','em',fmtP,true)+row('Operating margin','om',fmtP,true)+row('Net margin','nm',fmtP,true)+row('Return on assets','roa',fmtP,true,'Annualised net income ÷ total assets')+row('Return on equity','roe',fmtP,true, r.now.eqv<=0?'Equity is negative':'Annualised net income ÷ equity'))}
+    ${card('Liquidity','Ability to meet short-term obligations', row('Current ratio','cur',fmtX,true,'Current assets ÷ current liabilities')+row('Quick ratio','quick',fmtX,true,'Excludes inventory')+row('Cash ratio','cash',fmtX,true)+row('Working capital','wc',fmtQ,true))}
+    ${card('Leverage','Funding structure', row('Debt to equity','de',fmtX,false,'Loans and borrowings ÷ equity')+row('Debt to assets','da',fmtP,false)+row('Liabilities to assets','la',fmtP,false)+row('Interest coverage','ic',fmtX,true,'EBIT ÷ interest expense'))}
+    ${card('Efficiency','Use of assets and working capital', row('Asset turnover','at',fmtX,true,'Annualised net revenue ÷ total assets')+row('Days sales outstanding','dso',fmtD,false,'Trade receivables ÷ net revenue')+row('Days inventory outstanding','dio',fmtD,false,'Inventory ÷ total cost of revenue')+row('Days payables outstanding','dpo',fmtD,true,'Trade payables ÷ total cost of revenue'))}</section>`;
   }
   return header(tabs + dl) + dataChecks(cur, e) + body + foot();
 }
@@ -811,7 +811,7 @@ function render(){
   bindView(); bindHovers(v); drawCharts(v);
 }
 function emptyState(){
-  if (S.status === 'syncing' || S.status === 'idle') return `<div class="top"><div class="title"><h1>FINANCIAL OVERVIEW<span class="ar" lang="ar" dir="rtl">Ø§Ù„Ù†Ø¸Ø±Ø© Ø§Ù„Ù…Ø§Ù„ÙŠØ©</span></h1><p>Reading the general ledger</p></div></div>
+  if (S.status === 'syncing' || S.status === 'idle') return `<div class="top"><div class="title"><h1>FINANCIAL OVERVIEW<span class="ar" lang="ar" dir="rtl">النظرة المالية</span></h1><p>Reading the general ledger</p></div></div>
     <div class="grid kpis">${'<div class="skel" style="height:190px"></div>'.repeat(5)}</div><div class="grid g-2-1"><div class="skel" style="height:340px"></div><div class="skel" style="height:340px"></div></div>`;
   return `${S.error ? errorBanner() : ''}<article class="card empty"><h3>The dashboard could not load</h3><p class="sub" style="max-width:62ch">The MIS dashboard reads the general ledger of the companies you can access. Refresh to try again, or ask your administrator for an Accounts role if the problem is access.</p><button type="button" class="btn primary" id="emptySync">${ICON.sync}Try again</button></article>`;
 }
@@ -861,7 +861,7 @@ function exportCSV(){
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/* ---------- data from the Hrmscustomization API ---------- */
+/* ---------- data from the MIS DASHBOARD API ---------- */
 function errorFor(err){
   const r = err || {}; const type = r.exc_type || (r.exc && String(r.exc).match(/frappe\.exceptions\.(\w+)/) || [])[1];
   if (type === 'PermissionError') return {msg:'You do not have access to the MIS dashboard. Ask your administrator for an Accounts role and access to the companies you need.'};
@@ -887,7 +887,7 @@ function sync(force=false){
 function shell(){
   return `<div class="app">
   <aside class="side" aria-label="Dashboard navigation">
-    <div class="logo" aria-label="MIS DASHBOARD">MIS</div>
+    <div class="logo" aria-label="MIS DASHBOARD">MIS DASHBOARD</div>
     <nav class="nav" id="nav" aria-label="Finance views"></nav>
     <div class="ent-block"><h2>Entity</h2><div class="ents" id="ents"></div></div>
     <div class="sync" id="sync" aria-live="polite"></div>
@@ -948,7 +948,3 @@ frappe.pages['mis-dashboard'].on_page_load = function (wrapper) {
 frappe.pages['mis-dashboard'].on_page_show = function () {
 	hrmscustomization.mis_dashboard.show();
 };
-
-
-
-
