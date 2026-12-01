@@ -1,0 +1,14 @@
+﻿{
+ "doctype": "Page",
+ "name": "financial-dashboard",
+ "page_name": "financial-dashboard",
+ "title": "MIS DASHBOARD",
+ "module": "Hrmscustomization",
+ "standard": "Yes",
+ "system_page": 0,
+ "roles": [
+  {"role": "System Manager"},
+  {"role": "Accounts Manager"},
+  {"role": "Accounts User"}
+ ]
+}

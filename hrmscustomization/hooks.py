@@ -1,4 +1,4 @@
-app_name = "hrmscustomization"
+﻿app_name = "hrmscustomization"
 app_title = "Hrmscustomization"
 app_publisher = "Aadhil"
 app_description = "This app consist of frappe HRMS"
@@ -291,3 +291,17 @@ before_request = ["hrmscustomization.hrms_overrides.leave_application.apply_patc
 # 	"Logging DocType Name": 30  # days to retain logs
 # }
 
+
+# Install and keep the app-owned MIS Dashboard page in sync.
+after_migrate = ["hrmscustomization.setup.ensure_financial_dashboard_page"]
+
+# Clear cached dashboard data when its ledger or chart of accounts changes.
+doc_events.update({
+    "GL Entry": {
+        "after_insert": "hrmscustomization.api.financial_dashboard.clear_cache",
+        "on_cancel": "hrmscustomization.api.financial_dashboard.clear_cache",
+    },
+    "Account": {
+        "on_update": "hrmscustomization.api.financial_dashboard.clear_cache",
+    },
+})
