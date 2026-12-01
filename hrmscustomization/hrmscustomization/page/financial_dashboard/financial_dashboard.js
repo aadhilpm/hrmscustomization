@@ -2,14 +2,14 @@
 // For license information, please see license.txt
 //
 // Hrmscustomization > MIS DASHBOARD
-// Data: hrmscustomization.api.financial_dashboard.get_dashboard_data (direct SQL on GL Entry / Account)
+// Data: hrmscustomization.hrmscustomization.api.financial_dashboard.get_dashboard_data (direct SQL on GL Entry / Account)
 
 window.hrmscustomization = window.hrmscustomization || {};
 
 hrmscustomization.financial_dashboard = hrmscustomization.financial_dashboard || (function () {
 'use strict';
 /* ---------- constants ---------- */
-const API = 'hrmscustomization.api.financial_dashboard.get_dashboard_data';
+const API = 'hrmscustomization.hrmscustomization.api.financial_dashboard.get_dashboard_data';
 const ROUTE = 'financial-dashboard';
 let ROOT = document;
 const ENT_ORDER = [];
@@ -948,5 +948,6 @@ frappe.pages['financial-dashboard'].on_page_load = function (wrapper) {
 frappe.pages['financial-dashboard'].on_page_show = function () {
 	hrmscustomization.financial_dashboard.show();
 };
+
 
 
