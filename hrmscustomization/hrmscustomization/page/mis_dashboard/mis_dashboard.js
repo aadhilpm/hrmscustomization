@@ -2,15 +2,15 @@
 // For license information, please see license.txt
 //
 // Hrmscustomization > MIS DASHBOARD
-// Data: hrmscustomization.hrmscustomization.api.financial_dashboard.get_dashboard_data (direct SQL on GL Entry / Account)
+// Data: hrmscustomization.hrmscustomization.api.mis_dashboard.get_dashboard_data (direct SQL on GL Entry / Account)
 
 window.hrmscustomization = window.hrmscustomization || {};
 
-hrmscustomization.financial_dashboard = hrmscustomization.financial_dashboard || (function () {
+hrmscustomization.mis_dashboard = hrmscustomization.mis_dashboard || (function () {
 'use strict';
 /* ---------- constants ---------- */
-const API = 'hrmscustomization.hrmscustomization.api.financial_dashboard.get_dashboard_data';
-const ROUTE = 'financial-dashboard';
+const API = 'hrmscustomization.hrmscustomization.api.mis_dashboard.get_dashboard_data';
+const ROUTE = 'mis-dashboard';
 let ROOT = document;
 const ENT_ORDER = [];
 const ENT_NAME = {'__all':'All entities'};
@@ -813,7 +813,7 @@ function render(){
 function emptyState(){
   if (S.status === 'syncing' || S.status === 'idle') return `<div class="top"><div class="title"><h1>FINANCIAL OVERVIEW<span class="ar" lang="ar" dir="rtl">Ø§Ù„Ù†Ø¸Ø±Ø© Ø§Ù„Ù…Ø§Ù„ÙŠØ©</span></h1><p>Reading the general ledger</p></div></div>
     <div class="grid kpis">${'<div class="skel" style="height:190px"></div>'.repeat(5)}</div><div class="grid g-2-1"><div class="skel" style="height:340px"></div><div class="skel" style="height:340px"></div></div>`;
-  return `${S.error ? errorBanner() : ''}<article class="card empty"><h3>The dashboard could not load</h3><p class="sub" style="max-width:62ch">The financial dashboard reads the general ledger of the companies you can access. Refresh to try again, or ask your administrator for an Accounts role if the problem is access.</p><button type="button" class="btn primary" id="emptySync">${ICON.sync}Try again</button></article>`;
+  return `${S.error ? errorBanner() : ''}<article class="card empty"><h3>The dashboard could not load</h3><p class="sub" style="max-width:62ch">The MIS dashboard reads the general ledger of the companies you can access. Refresh to try again, or ask your administrator for an Accounts role if the problem is access.</p><button type="button" class="btn primary" id="emptySync">${ICON.sync}Try again</button></article>`;
 }
 function errorBanner(){
   const e = S.error; if (!e) return '';
@@ -864,7 +864,7 @@ function exportCSV(){
 /* ---------- data from the Hrmscustomization API ---------- */
 function errorFor(err){
   const r = err || {}; const type = r.exc_type || (r.exc && String(r.exc).match(/frappe\.exceptions\.(\w+)/) || [])[1];
-  if (type === 'PermissionError') return {msg:'You do not have access to the financial dashboard. Ask your administrator for an Accounts role and access to the companies you need.'};
+  if (type === 'PermissionError') return {msg:'You do not have access to the MIS dashboard. Ask your administrator for an Accounts role and access to the companies you need.'};
   if (r.status === 0 || r.statusText === 'timeout') return {msg:'The server did not respond. Check your connection and try again.', action:'Try again', fn:() => sync(true)};
   return {msg:'The ledger figures could not be loaded. Try again; if it keeps failing, check the Error Log in ERPNext.', action:'Try again', fn:() => sync(true)};
 }
@@ -936,18 +936,19 @@ function show(){ const k = routePage(); if (k !== S.page){ S.page = k; render();
 return { mount: mount, show: show };
 })();
 
-frappe.pages['financial-dashboard'].on_page_load = function (wrapper) {
+frappe.pages['mis-dashboard'].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({
 		parent: wrapper,
 		title: __('MIS DASHBOARD'),
 		single_column: true,
 	});
-	hrmscustomization.financial_dashboard.mount(page, wrapper);
+	hrmscustomization.mis_dashboard.mount(page, wrapper);
 };
 
-frappe.pages['financial-dashboard'].on_page_show = function () {
-	hrmscustomization.financial_dashboard.show();
+frappe.pages['mis-dashboard'].on_page_show = function () {
+	hrmscustomization.mis_dashboard.show();
 };
+
 
 
 

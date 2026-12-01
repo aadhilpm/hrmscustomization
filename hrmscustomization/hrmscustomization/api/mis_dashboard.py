@@ -1,4 +1,4 @@
-﻿"""Financial dashboard API for the Hrmscustomization app.
+﻿"""MIS Dashboard API for the Hrmscustomization app.
 
 Reads the general ledger with direct SQL (fast, one round trip per dataset) and
 enforces access itself:
@@ -61,7 +61,7 @@ def has_app_permission():
 def _check_access():
 	if not has_app_permission():
 		frappe.throw(
-			_("You need an Accounts role to open the financial dashboard."),
+			_("You need an Accounts role to open the MIS dashboard."),
 			frappe.PermissionError,
 		)
 
@@ -329,5 +329,7 @@ def build_bs(rows, leaf, parents):
 		v[0] += b0
 		v[1] += b1
 	return {co: {k: [round(v[0]), round(v[1])] for k, v in d.items()} for co, d in out.items()}
+
+
 
 

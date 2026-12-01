@@ -293,16 +293,17 @@ before_request = ["hrmscustomization.hrms_overrides.leave_application.apply_patc
 
 
 # Install and keep the app-owned MIS Dashboard page in sync.
-after_migrate = ["hrmscustomization.hrmscustomization.setup.ensure_financial_dashboard_page"]
+after_migrate = ["hrmscustomization.hrmscustomization.setup.ensure_mis_dashboard_page"]
 
 # Clear cached dashboard data when its ledger or chart of accounts changes.
 doc_events.update({
     "GL Entry": {
-        "after_insert": "hrmscustomization.hrmscustomization.api.financial_dashboard.clear_cache",
-        "on_cancel": "hrmscustomization.hrmscustomization.api.financial_dashboard.clear_cache",
+        "after_insert": "hrmscustomization.hrmscustomization.api.mis_dashboard.clear_cache",
+        "on_cancel": "hrmscustomization.hrmscustomization.api.mis_dashboard.clear_cache",
     },
     "Account": {
-        "on_update": "hrmscustomization.hrmscustomization.api.financial_dashboard.clear_cache",
+        "on_update": "hrmscustomization.hrmscustomization.api.mis_dashboard.clear_cache",
     },
 })
+
 

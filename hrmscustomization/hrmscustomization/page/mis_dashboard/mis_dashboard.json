@@ -1,7 +1,7 @@
 {
  "doctype": "Page",
- "name": "financial-dashboard",
- "page_name": "financial-dashboard",
+ "name": "mis-dashboard",
+ "page_name": "mis-dashboard",
  "title": "MIS DASHBOARD",
  "module": "Hrmscustomization",
  "standard": "Yes",

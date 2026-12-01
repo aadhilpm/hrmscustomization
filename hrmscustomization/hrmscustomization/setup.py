@@ -1,4 +1,4 @@
-﻿"""Setup tasks for the MIS dashboard."""
+"""Setup tasks for the MIS Dashboard."""
 
 import json
 import os
@@ -6,18 +6,26 @@ import os
 import frappe
 
 
-def ensure_financial_dashboard_page():
-    """Create or update the app-owned MIS Dashboard Page."""
+def ensure_mis_dashboard_page():
+    """Rename the former page and keep the app-owned MIS Dashboard in sync."""
+    old_name = "financial-dashboard"
+    name = "mis-dashboard"
+    if frappe.db.exists("Page", old_name):
+        if frappe.db.exists("Page", name):
+            frappe.delete_doc("Page", old_name, ignore_permissions=True, force=True)
+        else:
+            frappe.rename_doc("Page", old_name, name, force=True)
+
     path = os.path.join(
         os.path.dirname(__file__),
         "page",
-        "financial_dashboard",
-        "financial_dashboard.json",
+        "mis_dashboard",
+        "mis_dashboard.json",
     )
     with open(path, encoding="utf-8") as source:
         values = json.load(source)
 
-    name = values.pop("name")
+    values.pop("name", None)
     values.pop("doctype", None)
     if frappe.db.exists("Page", name):
         doc = frappe.get_doc("Page", name)
