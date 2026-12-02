@@ -17,15 +17,21 @@ const ENT_NAME = {'__all':'All entities'};
 const ENT_KIND = {'__all':'Combined'};
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const MONTHS_L = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const PAGES = {overview:'Overview', trends:'Trends', statements:'Statements', flow:'P&L Flow'};
-const TITLES = {overview:['FINANCIAL OVERVIEW','النظرة المالية'], trends:['FINANCIAL TRENDS','الاتجاهات المالية'], statements:['FINANCIAL STATEMENTS','القوائم المالية'], flow:['P&L FLOW','تدفق الأرباح والخسائر']};
+const PAGES = {overview:'Overview', trends:'Trends', statements:'Statements', flow:'P&L Flow', projects:'Projects', payables:'Payables', receivables:'Receivables'};
+const TITLES = {overview:['FINANCIAL OVERVIEW','النظرة المالية'], trends:['FINANCIAL TRENDS','الاتجاهات المالية'], statements:['FINANCIAL STATEMENTS','القوائم المالية'], flow:['P&L FLOW','تدفق الأرباح والخسائر'], projects:['PROJECT PROFITABILITY','ربحية المشاريع'], payables:['PAYABLES AGING','أعمار الدائنين'], receivables:['RECEIVABLES AGING','أعمار المدينين']};
 
 const S = {
   raw:null, source:'none', syncedAt:null, status:'idle', error:null,
   page:'overview', entity:null, period:'ytd', custom:null,
   trendsTab:'rev', stmtTab:'pl', flowMode:'summary', bridge:'ebit', bridgeOpen:true, bridgeWide:false,
   mcp:true, downloads:true,
-  theme:'light', sideHidden:false, fs:false
+  theme:'light', sideHidden:false, fs:false,
+  reportTab:{projects:'projects',payables:'supplier',receivables:'customer'}
+};
+const REPORTS = {
+  projects:{data:null,loading:false,error:null,from:'',to:'',key:'',open:{},sort:['profit',false]},
+  payables:{data:null,loading:false,error:null,asOf:'',key:'',search:'',sort:['outstanding',false]},
+  receivables:{data:null,loading:false,error:null,asOf:'',key:'',search:'',sort:['outstanding',false]}
 };
 const PREF_KEY = 'sts-qa-fin-dashboard-prefs:' + ((window.frappe && frappe.session && frappe.session.user) || 'guest');
 function loadPrefs(){ let p = {}; try { p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; } catch {}
@@ -82,7 +88,10 @@ const ICON = {
   moon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
   fsOn:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>',
   fsOff:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></svg>',
-  bridge:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10"/><path d="M10 20V6"/><path d="M15 20v-8"/><path d="M20 20V4"/></svg>'
+  bridge:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10"/><path d="M10 20V6"/><path d="M15 20v-8"/><path d="M20 20V4"/></svg>',
+  projects:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 8h8M8 12h5M8 16h3"/></svg>',
+  payables:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M8 17h3"/></svg>',
+  receivables:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h5M8 16h3"/><path d="M16 16l2 2 3-4"/></svg>'
 };
 function chip(delta, goodUp=true, fmt=fmtP){
   if (delta == null || !isFinite(delta)) return '<span class="chip na">n/a</span>';
@@ -794,6 +803,78 @@ function defaultEntity(){
   if (def && ents.includes(def)) return def;
   return ents[0];
 }
+/* ---------- project profitability and party aging views ---------- */
+const REPORT_API = 'hrmscustomization.hrmscustomization.api.mis_dashboard_reports.';
+const REPORT_TABS = {
+  projects:[['projects','Project'],['customers','Customer']],
+  payables:[['supplier','By Supplier'],['detail','Detailed Payable']],
+  receivables:[['customer','By Customer'],['detail','Detailed Receivable']]
+};
+const REPORT_BUCKETS = ['Not yet due','0–30','31–60','61–90','91–120','121+'];
+function reportToday(){ return (frappe.datetime && frappe.datetime.get_today()) || new Date().toISOString().slice(0,10); }
+function reportInit(page){
+  const r = REPORTS[page], today = reportToday();
+  if (page === 'projects' && !r.from){ r.from = today.slice(0,4) + '-01-01'; r.to = today; }
+  if (page !== 'projects' && !r.asOf) r.asOf = today;
+  const args = page === 'projects' ? {from_date:r.from,to_date:r.to} : {as_of:r.asOf};
+  const key = JSON.stringify(args);
+  if (r.key === key && (r.loading || r.data)) return;
+  r.key = key; r.data = null; r.error = null; r.loading = true;
+  const timeout = setTimeout(()=>{ if(r.key!==key||!r.loading)return; r.loading=false; r.error='This report is taking too long to respond. Try again.'; if(S.page===page)render(); },30000);
+  frappe.call({method:REPORT_API + (page === 'projects' ? 'get_project_data' : page === 'payables' ? 'get_payables_data' : 'get_receivables_data'),args,
+    callback:res=>{ clearTimeout(timeout); if (r.key !== key) return; r.loading = false; r.data = res && res.message; if (!r.data) r.error = 'The server returned no report data.'; if (S.page === page) render(); },
+    error:()=>{ clearTimeout(timeout); if (r.key !== key) return; r.loading = false; r.error = 'Could not load this report. Check your access and try again.'; if (S.page === page) render(); }
+  });
+}
+function rptEsc(v){ return esc(v == null ? '' : v); }
+function rptNum(v, decimals=0){ return (+v||0).toLocaleString('en-US',{minimumFractionDigits:decimals,maximumFractionDigits:decimals}); }
+function rptDate(v){ if(!v) return '—'; const d = new Date(v+'T00:00:00'); return Number.isNaN(+d) ? rptEsc(v) : d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+function rptTabBar(page){ return `<nav class="report-tabs" role="tablist">${REPORT_TABS[page].map(([id,label])=>`<button type="button" role="tab" data-report-tab="${id}" aria-pressed="${S.reportTab[page]===id}">${label}</button>`).join('')}</nav>`; }
+function rptHead(key,label,right=false){ const r=REPORTS[S.page], [sort,asc]=r.sort, on=sort===key; return `<th class="${right?'r':''} rpt-sort ${on?'is-sorted':''}" data-rpt-sort="${key}" aria-sort="${on?(asc?'ascending':'descending'):'none'}">${label}</th>`; }
+function rptToolbar(page){
+  if(page==='projects') return `<div class="rpt-controls"><label>From <input type="date" data-report-date="from" value="${REPORTS.projects.from}"></label><label>To <input type="date" data-report-date="to" value="${REPORTS.projects.to}"></label></div>`;
+  const r=REPORTS[page];
+  return `<div class="rpt-controls"><label>As of <input type="date" data-report-date="asOf" value="${r.asOf}"></label><label class="rpt-search">Search <input type="search" data-report-search placeholder="${page==='payables'?'Supplier':'Customer'} or voucher no." value="${r.search}"></label></div>`;
+}
+function rptHeader(page){ const title=page==='projects'?'PROJECT PROFITABILITY':page==='payables'?'PAYABLES AGING':'RECEIVABLES AGING'; const sub=page==='projects'?'Income, expense and net profit by project and customer':page==='payables'?'Open supplier balances grouped by due date':'Open customer balances grouped by due date'; const currency=REPORTS[page].data&&REPORTS[page].data.currency; return `<section class="top rpt-top"><div class="title"><h1>${title}</h1><p>${sub}${currency?` · amounts in ${rptEsc(currency)}`:''}</p></div>${rptToolbar(page)}</section>${rptTabBar(page)}`; }
+function rptKpis(items){ return `<section class="grid kpis rpt-kpis">${items.map(([label,value,sub,neg])=>`<article class="kpi ${neg?'rpt-negative':''}"><span class="lbl">${label}</span><span class="val"><b>${value}</b></span><span class="cmp">${sub||''}</span></article>`).join('')}</section>`; }
+function rptLoading(page){ const r=REPORTS[page]; return r.error?`<article class="card rpt-message"><h3>Report unavailable</h3><p class="sub">${rptEsc(r.error)}</p><button class="btn primary" type="button" data-report-retry>Try again</button></article>`:`<article class="card rpt-message">Loading report…</article>`; }
+function rptMoney(v,d=0){ return rptNum(v,d); }
+function projectRows(data){
+  const groups=new Map();
+  for(const e of data.entries||[]){ if(!e.project) continue; const p=data.projects[e.project]||{}, x=groups.get(e.project)||{code:e.project,name:p.name||e.project,customer:p.customer||e.customer||'',cost_center:p.cost_center||e.cost_center||'',items:[],income:0,expense:0}; x.items.push(e); if(e.type==='income')x.income+=+e.amount||0;else x.expense+=+e.amount||0; groups.set(e.project,x); }
+  return [...groups.values()].map(x=>({...x,profit:x.income-x.expense,margin:x.income?(x.income-x.expense)/x.income:null}));
+}
+function projectView(data){
+  const r=REPORTS.projects, entries=data.entries||[], projects=projectRows(data), income=entries.filter(e=>e.type==='income').reduce((a,e)=>a+(+e.amount||0),0), expense=entries.filter(e=>e.type==='expense').reduce((a,e)=>a+(+e.amount||0),0), profit=income-expense;
+  const rows=[...projects].sort((a,b)=>{const [k,asc]=r.sort;const x=a[k]??-Infinity,y=b[k]??-Infinity;return (typeof x==='string'?String(x).localeCompare(String(y)):(x-y))*(asc?1:-1);});
+  const body=rows.map(p=>{const details=r.open[p.code]?`<tr class="rpt-detail"><td colspan="6">${[...new Set(p.items.filter(e=>e.type==='expense').map(e=>e.category))].map(cat=>{const amount=p.items.filter(e=>e.type==='expense'&&e.category===cat).reduce((a,e)=>a+(+e.amount||0),0);return `<span>${rptEsc(cat)} <b>${rptMoney(amount)}</b></span>`;}).join('')||'No expense details for this project.'}</td></tr>`:'';return `<tr class="rpt-expand" data-project-open="${rptEsc(p.code)}"><td><b>${rptEsc(p.code)}</b> · ${rptEsc(p.name)}</td><td>${rptEsc(p.customer)||'—'}</td><td class="num">${rptMoney(p.income)}</td><td class="num">${rptMoney(p.expense)}</td><td class="num ${p.profit<0?'rpt-negative':''}"><b>${rptMoney(p.profit)}</b></td><td class="num">${p.margin==null?'—':(p.margin*100).toFixed(1)+'%'}</td></tr>${details}`;}).join('');
+  const customerRows=(()=>{const m=new Map();for(const p of projects){const key=p.customer||'Unassigned';const x=m.get(key)||{customer:key,projects:0,income:0,expense:0};x.projects++;x.income+=p.income;x.expense+=p.expense;m.set(key,x);}return [...m.values()].map(x=>({...x,profit:x.income-x.expense,margin:x.income?(x.income-x.expense)/x.income:null})).sort((a,b)=>b.profit-a.profit);})();
+  const isCustomer=S.reportTab.projects==='customers';
+  const table=isCustomer?`<div class="scroll-x"><table class="rpt-table"><thead><tr><th>Customer</th><th class="r">Projects</th><th class="r">Income</th><th class="r">Expense</th><th class="r">Net profit</th><th class="r">Margin</th></tr></thead><tbody>${customerRows.map(x=>`<tr><td>${rptEsc(x.customer)}</td><td class="num">${x.projects}</td><td class="num">${rptMoney(x.income)}</td><td class="num">${rptMoney(x.expense)}</td><td class="num ${x.profit<0?'rpt-negative':''}"><b>${rptMoney(x.profit)}</b></td><td class="num">${x.margin==null?'—':(x.margin*100).toFixed(1)+'%'}</td></tr>`).join('')}<tr class="tot"><td>Total project activity</td><td class="num">${projects.length}</td><td class="num">${rptMoney(projects.reduce((a,x)=>a+x.income,0))}</td><td class="num">${rptMoney(projects.reduce((a,x)=>a+x.expense,0))}</td><td class="num">${rptMoney(projects.reduce((a,x)=>a+x.profit,0))}</td><td></td></tr></tbody></table></div>`:`<div class="scroll-x"><table class="rpt-table"><thead><tr>${rptHead('code','Project')}${rptHead('customer','Customer')}${rptHead('income','Income',true)}${rptHead('expense','Expense',true)}${rptHead('profit','Net profit',true)}${rptHead('margin','Margin',true)}</tr></thead><tbody>${body||'<tr><td colspan="6" class="rpt-empty">No project activity in this date range.</td></tr>'}<tr class="tot"><td>Total project activity</td><td></td><td class="num">${rptMoney(projects.reduce((a,x)=>a+x.income,0))}</td><td class="num">${rptMoney(projects.reduce((a,x)=>a+x.expense,0))}</td><td class="num">${rptMoney(projects.reduce((a,x)=>a+x.profit,0))}</td><td></td></tr></tbody></table></div>`;
+  return rptKpis([['Total income',rptMoney(income),`${projects.length} projects`],['Total expense',rptMoney(expense),'Project and unassigned activity'],['Net profit',rptMoney(profit),profit<0?'Loss':'Income less expense',profit<0],['Net margin',income?(profit/income*100).toFixed(1)+'%':'—',`${rptDate(data.from_date)} – ${rptDate(data.to_date)}`]])+`<article class="card"><div class="card-head"><div><h3>${isCustomer?'Profitability by customer':'Profitability by project'}</h3><p class="sub">${isCustomer?'Project income and expense grouped by customer.':'Select a project row to show its expense breakdown.'}</p></div></div>${table}</article>`;
+}
+function agingFiltered(page){ const r=REPORTS[page], q=(r.search||'').trim().toLowerCase(); return (r.data.rows||[]).filter(x=>!q||[x.party,x.voucher_no,x.cost_center,x.voucher_type].some(v=>String(v||'').toLowerCase().includes(q))); }
+function agingTotals(rows){ const out={count:rows.length,invoiced:0,paid:0,outstanding:0,not_due:0,buckets:[0,0,0,0,0]};for(const x of rows){out.invoiced+=+x.invoiced||0;out.paid+=+x.paid||0;out.outstanding+=+x.outstanding||0;out.not_due+=+x.not_due||0;(x.buckets||[]).forEach((v,i)=>out.buckets[i]+=(+v||0));}return out; }
+function agingView(page){
+  const r=REPORTS[page], rows=agingFiltered(page), total=agingTotals(rows), partyLabel=page==='payables'?'Supplier':'Customer', tabs=r.reportTab||S.reportTab[page], summaryTab=page==='payables'?'supplier':'customer';
+  const groupMap=new Map(); for(const x of rows){const g=groupMap.get(x.party)||{party:x.party,count:0,outstanding:0,not_due:0,buckets:[0,0,0,0,0]};g.count++;g.outstanding+=+x.outstanding||0;g.not_due+=+x.not_due||0;(x.buckets||[]).forEach((v,i)=>g.buckets[i]+=(+v||0));groupMap.set(x.party,g);}
+  const summary=[...groupMap.values()].sort((a,b)=>b.outstanding-a.outstanding);
+  const amounts=x=>[x.not_due,...(x.buckets||[])].map(v=>`<td class="num">${rptMoney(v,2)}</td>`).join('');
+  const summaryTable=`<div class="scroll-x"><table class="rpt-table"><thead><tr><th>${partyLabel}</th><th class="r">Open items</th><th class="r">Outstanding</th>${REPORT_BUCKETS.map(x=>`<th class="r">${x}</th>`).join('')}</tr></thead><tbody>${summary.map(x=>`<tr><td>${rptEsc(x.party)}</td><td class="num">${x.count}</td><td class="num"><b>${rptMoney(x.outstanding,2)}</b></td>${amounts(x)}</tr>`).join('')||`<tr><td colspan="9" class="rpt-empty">No open ${partyLabel.toLowerCase()} balances match.</td></tr>`}<tr class="tot"><td>Total</td><td class="num">${total.count}</td><td class="num">${rptMoney(total.outstanding,2)}</td>${amounts(total)}</tr></tbody></table></div>`;
+  const detailTable=`<div class="scroll-x"><table class="rpt-table rpt-detail-table"><thead><tr><th>Posting date</th><th>${partyLabel}</th><th>Cost center</th><th>Voucher</th><th>Due date</th><th class="r">Invoiced</th><th class="r">Paid / adj.</th><th class="r">Outstanding</th><th>Status</th>${REPORT_BUCKETS.map(x=>`<th class="r">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr><td>${rptDate(x.posting_date)}</td><td>${rptEsc(x.party)}</td><td>${rptEsc(x.cost_center)||'—'}</td><td><small>${rptEsc(x.voucher_type)}</small><br>${rptEsc(x.voucher_no)}</td><td>${rptDate(x.due_date)}</td><td class="num">${rptMoney(x.invoiced,2)}</td><td class="num">${rptMoney(x.paid,2)}</td><td class="num"><b>${rptMoney(x.outstanding,2)}</b></td><td>${x.age<0?'Not yet due':`${x.age} days overdue`}</td>${amounts(x)}</tr>`).join('')||`<tr><td colspan="15" class="rpt-empty">No open items match.</td></tr>`}<tr class="tot"><td colspan="5">Total</td><td class="num">${rptMoney(total.invoiced,2)}</td><td class="num">${rptMoney(total.paid,2)}</td><td class="num">${rptMoney(total.outstanding,2)}</td><td></td>${amounts(total)}</tr></tbody></table></div>`;
+  const overdue=total.outstanding-total.not_due, late=total.buckets[4];
+  return rptKpis([['Total outstanding',rptMoney(total.outstanding,2),`${total.count} open items`],['Not yet due',rptMoney(total.not_due,2),total.outstanding?(total.not_due/total.outstanding*100).toFixed(1)+'% of outstanding':''],['Overdue',rptMoney(overdue,2),total.outstanding?(overdue/total.outstanding*100).toFixed(1)+'% of outstanding':''],['Over 120 days',rptMoney(late,2),total.outstanding?(late/total.outstanding*100).toFixed(1)+'% of outstanding':'',late>0]])+`<article class="card"><div class="card-head"><div><h3>${tabs===summaryTab?`Outstanding by ${partyLabel.toLowerCase()}`:`Detailed ${page}`}</h3><p class="sub">As of ${rptDate(r.data.as_of)} · amounts in ${rptEsc(r.data.currency)}</p></div></div>${tabs===summaryTab?summaryTable:detailTable}</article>`;
+}
+function renderReportPage(page){
+  reportInit(page);
+  const r=REPORTS[page];
+  let body;
+  try { body=r.loading||r.error?rptLoading(page):page==='projects'?projectView(r.data):agingView(page); }
+  catch(err){ console.error('MIS report render failed',page,err); r.loading=false; r.error='The report data arrived but could not be displayed. Try again.'; body=rptLoading(page); }
+  $('#view').innerHTML=rptHeader(page)+body;
+  bindView();
+}
 function render(){
   if (ROOT === document) return;
   if (S.raw && (!S.entity || !entities().concat('__all').includes(S.entity))) S.entity = defaultEntity();
@@ -802,6 +883,7 @@ function render(){
   const v = $('#view');
   for (const k in HOVER) delete HOVER[k];
   CHARTS = {};
+  if (['projects','payables','receivables'].includes(S.page)){ renderReportPage(S.page); return; }
   if (!S.raw){ v.innerHTML = emptyState(); bindView(); return; }
   let html = '';
   try {
@@ -840,6 +922,22 @@ function bindView(){
   const applyRange = () => { if (!df.value || !dt.value) return; let a = df.value, b = dt.value; if (a > b) [a, b] = [b, a]; S.custom = {from:a, to:b}; S.period = 'custom'; render(); };
   if (df) df.onchange = applyRange; if (dt) dt.onchange = applyRange;
   const es = $('#entSel', v); if (es) es.onchange = () => { S.entity = es.value; render(); };
+  v.querySelectorAll('[data-report-tab]').forEach(b => b.onclick = () => { S.reportTab[S.page] = b.dataset.reportTab; render(); });
+  v.querySelectorAll('[data-report-date]').forEach(input => input.onchange = () => {
+    const r = REPORTS[S.page]; r[input.dataset.reportDate] = input.value || reportToday();
+    if (S.page === 'projects' && r.from && r.to && r.from > r.to) [r.from,r.to]=[r.to,r.from];
+    r.key=''; r.data=null; render();
+  });
+  v.querySelectorAll('[data-report-search]').forEach(input => input.oninput = () => {
+    const r=REPORTS[S.page], pos=input.selectionStart; r.search=input.value; render();
+    const next=v.querySelector('[data-report-search]'); if(next){next.focus();next.setSelectionRange(pos,pos);}
+  });
+  v.querySelectorAll('[data-rpt-sort]').forEach(th => th.onclick = () => {
+    const r=REPORTS[S.page], key=th.dataset.rptSort;
+    r.sort=[key,r.sort[0]===key?!r.sort[1]:false]; render();
+  });
+  v.querySelectorAll('[data-project-open]').forEach(row => row.onclick = () => { const r=REPORTS.projects; r.open[row.dataset.projectOpen]=!r.open[row.dataset.projectOpen]; render(); });
+  const retry=v.querySelector('[data-report-retry]'); if(retry) retry.onclick=()=>{REPORTS[S.page].key='';REPORTS[S.page].data=null;render();};
 }
 
 /* ---------- CSV export ---------- */

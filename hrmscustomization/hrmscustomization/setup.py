@@ -25,12 +25,26 @@ def ensure_mis_dashboard_page():
     with open(path, encoding="utf-8") as source:
         values = json.load(source)
 
-    values.pop("name", None)
-    values.pop("doctype", None)
+    # Page files carry export metadata. Do not copy timestamps back onto a
+    # database document: save() uses the loaded modified timestamp to detect
+    # concurrent changes and will reject a stale exported value.
+    for field in ("name", "doctype", "owner", "creation", "modified", "modified_by", "docstatus"):
+        values.pop(field, None)
+
     if frappe.db.exists("Page", name):
         doc = frappe.get_doc("Page", name)
-        doc.update(values)
-        doc.save(ignore_permissions=True)
+        changed = False
+        for field, value in values.items():
+            current = doc.get(field)
+            if isinstance(value, list) and isinstance(current, list):
+                keys = {key for row in value if isinstance(row, dict) for key in row}
+                current = [{key: row.get(key) for key in keys} for row in current]
+            if current != value:
+                changed = True
+                break
+        if changed:
+            doc.update(values)
+            doc.save(ignore_permissions=True)
     else:
         doc = frappe.get_doc({"doctype": "Page", "name": name, **values})
         doc.insert(ignore_permissions=True)

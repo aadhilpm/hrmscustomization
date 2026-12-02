@@ -1,0 +1,206 @@
+import frappe
+from frappe.utils import flt, getdate, today
+
+
+def _default_company():
+    return (
+        frappe.defaults.get_user_default("Company")
+        or frappe.db.get_single_value("Global Defaults", "default_company")
+        or frappe.db.get_value("Company", {}, "name")
+    )
+
+
+def _cost_center_code(name):
+    return name.split(" - ")[0] if name else ""
+
+
+@frappe.whitelist()
+def get_project_data(from_date=None, to_date=None, company=None):
+    today_date = getdate(today())
+    from_date = getdate(from_date) if from_date else getdate(f"{today_date.year}-01-01")
+    to_date = getdate(to_date) if to_date else today_date
+    if from_date > to_date:
+        from_date, to_date = to_date, from_date
+    company = company or _default_company()
+
+    params = {"from_date": from_date, "to_date": to_date}
+    conditions = [
+        "gle.is_cancelled = 0",
+        "gle.posting_date BETWEEN %(from_date)s AND %(to_date)s",
+        "acc.root_type IN ('Income', 'Expense')",
+    ]
+    if company:
+        conditions.append("gle.company = %(company)s")
+        params["company"] = company
+
+    gl_entries = frappe.db.sql(
+        f"""
+        SELECT gle.project, gle.cost_center, gle.account,
+               acc.account_name, acc.root_type, SUM(gle.debit) AS debit,
+               SUM(gle.credit) AS credit
+        FROM `tabGL Entry` gle
+        INNER JOIN `tabAccount` acc ON acc.name = gle.account
+        WHERE {' AND '.join(conditions)}
+        GROUP BY gle.project, gle.cost_center, gle.account, acc.account_name, acc.root_type
+        """,
+        params,
+        as_dict=True,
+    )
+
+    project_codes = {entry.project for entry in gl_entries if entry.project}
+    projects = {}
+    if project_codes:
+        records = frappe.get_all(
+            "Project",
+            filters={"name": ["in", list(project_codes)]},
+            fields=["name", "project_name", "customer", "cost_center"],
+        )
+        project_cc_activity = {}
+        for entry in gl_entries:
+            if entry.project and entry.cost_center:
+                by_cc = project_cc_activity.setdefault(entry.project, {})
+                activity = abs(flt(entry.debit)) + abs(flt(entry.credit))
+                by_cc[entry.cost_center] = by_cc.get(entry.cost_center, 0) + activity
+
+        for project in records:
+            full_cc = project.cost_center
+            if not full_cc and project_cc_activity.get(project.name):
+                full_cc = max(project_cc_activity[project.name], key=project_cc_activity[project.name].get)
+            projects[project.name] = {
+                "name": project.project_name or project.name,
+                "customer": (
+                    frappe.db.get_value("Customer", project.customer, "customer_name") or project.customer
+                    if project.customer
+                    else ""
+                ),
+                "cost_center": _cost_center_code(full_cc),
+            }
+
+    cost_centers = {
+        _cost_center_code(entry.cost_center): entry.cost_center
+        for entry in gl_entries
+        if entry.cost_center
+    }
+    entries = []
+    for entry in gl_entries:
+        amount = (
+            flt(entry.credit) - flt(entry.debit)
+            if entry.root_type == "Income"
+            else flt(entry.debit) - flt(entry.credit)
+        )
+        if abs(amount) < 0.005:
+            continue
+        project = projects.get(entry.project, {})
+        entries.append(
+            {
+                "project": entry.project or "",
+                "type": "income" if entry.root_type == "Income" else "expense",
+                "category": entry.account_name or entry.account,
+                "amount": amount,
+                "customer": project.get("customer", ""),
+                "cost_center": project.get("cost_center") or _cost_center_code(entry.cost_center),
+            }
+        )
+
+    currency = frappe.get_cached_value("Company", company, "default_currency") if company else None
+    return {
+        "projects": projects,
+        "cost_centers": cost_centers,
+        "entries": entries,
+        "currency": currency or "QAR",
+        "from_date": str(from_date),
+        "to_date": str(to_date),
+    }
+
+
+def _get_aging_data(as_of=None, company=None, account_type="Receivable"):
+    from erpnext.accounts.report.accounts_receivable.accounts_receivable import ReceivablePayableReport
+
+    company = company or _default_company()
+    report_date = getdate(as_of or today())
+    filters = frappe._dict(
+        {
+            "company": company,
+            "report_date": report_date,
+            "ageing_based_on": "Due Date",
+            "range": "30, 60, 90, 120",
+            "based_on_payment_terms": 0,
+            "ignore_accounts": 1,
+            "show_future_payments": 0,
+            "show_delivery_notes": 0,
+            "show_sales_person": 0,
+            "show_remarks": 0,
+            "for_revaluation_journals": 0,
+            "in_party_currency": 0,
+        }
+    )
+    party_type = "Supplier" if account_type == "Payable" else "Customer"
+    settings = "Buying Settings" if party_type == "Supplier" else "Selling Settings"
+    naming_field = "supp_master_name" if party_type == "Supplier" else "cust_master_name"
+    report = ReceivablePayableReport(filters)
+    try:
+        _, data, _, _, _, _ = report.run(
+            {"account_type": account_type, "naming_by": [settings, naming_field]}
+        )
+    except Exception as exc:
+        frappe.throw(f"Error loading standard {account_type.lower()} report: {exc}")
+
+    rows = []
+    for row in data:
+        if row.get("bold"):
+            continue
+        outstanding = flt(row.outstanding)
+        if abs(outstanding) < 0.005:
+            continue
+        due_date = row.due_date or row.posting_date
+        age = (report_date - getdate(due_date)).days if due_date else 0
+        buckets = [0.0] * 5
+        not_due = 0.0
+        if age < 0:
+            not_due = outstanding
+        else:
+            for index in range(1, 6):
+                amount = flt(row.get(f"range{index}"))
+                if amount:
+                    buckets[index - 1] = amount
+                    break
+            else:
+                bucket_index = 0 if age <= 30 else 1 if age <= 60 else 2 if age <= 90 else 3 if age <= 120 else 4
+                buckets[bucket_index] = outstanding
+
+        party_name = frappe.db.get_value(party_type, row.party, f"{party_type.lower()}_name") or row.party
+        invoiced = flt(row.invoiced)
+        rows.append(
+            {
+                "posting_date": str(row.posting_date),
+                "party": party_name,
+                "cost_center": row.cost_center or "",
+                "voucher_type": row.voucher_type,
+                "voucher_no": row.voucher_no,
+                "due_date": str(row.due_date) if row.due_date else None,
+                "invoiced": invoiced,
+                "paid": invoiced - outstanding,
+                "outstanding": outstanding,
+                "age": age,
+                "not_due": not_due,
+                "buckets": buckets,
+            }
+        )
+
+    currency = frappe.get_cached_value("Company", company, "default_currency") or "QAR"
+    return {
+        "as_of": str(report_date),
+        "currency": currency,
+        "company": company,
+        "rows": rows,
+    }
+
+
+@frappe.whitelist()
+def get_payables_data(as_of=None, company=None):
+    return _get_aging_data(as_of, company, "Payable")
+
+
+@frappe.whitelist()
+def get_receivables_data(as_of=None, company=None):
+    return _get_aging_data(as_of, company, "Receivable")
