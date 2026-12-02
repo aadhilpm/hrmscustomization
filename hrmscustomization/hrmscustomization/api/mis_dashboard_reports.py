@@ -10,6 +10,15 @@ def _default_company():
     )
 
 
+def _allowed_companies():
+    if frappe.session.user == "Administrator":
+        return frappe.get_all("Company", pluck="name", order_by="name")
+    restricted = frappe.permissions.get_user_permissions(frappe.session.user).get("Company") or []
+    allowed = {d.get("doc") for d in restricted}
+    companies = frappe.get_all("Company", pluck="name", order_by="name")
+    return [name for name in companies if not allowed or name in allowed]
+
+
 def _cost_center_code(name):
     return name.split(" - ")[0] if name else ""
 
@@ -21,7 +30,14 @@ def get_project_data(from_date=None, to_date=None, company=None):
     to_date = getdate(to_date) if to_date else today_date
     if from_date > to_date:
         from_date, to_date = to_date, from_date
-    company = company or _default_company()
+    companies = _allowed_companies()
+    if company == "__all":
+        selected_companies = companies
+    else:
+        company = company or _default_company()
+        if company not in companies:
+            frappe.throw("You do not have access to this company.", frappe.PermissionError)
+        selected_companies = [company]
 
     params = {"from_date": from_date, "to_date": to_date}
     conditions = [
@@ -29,9 +45,8 @@ def get_project_data(from_date=None, to_date=None, company=None):
         "gle.posting_date BETWEEN %(from_date)s AND %(to_date)s",
         "acc.root_type IN ('Income', 'Expense')",
     ]
-    if company:
-        conditions.append("gle.company = %(company)s")
-        params["company"] = company
+    conditions.append("gle.company IN %(companies)s")
+    params["companies"] = tuple(selected_companies)
 
     gl_entries = frappe.db.sql(
         f"""
@@ -102,7 +117,7 @@ def get_project_data(from_date=None, to_date=None, company=None):
             }
         )
 
-    currency = frappe.get_cached_value("Company", company, "default_currency") if company else None
+    currency = frappe.get_cached_value("Company", selected_companies[0], "default_currency") if len(selected_companies) == 1 else None
     return {
         "projects": projects,
         "cost_centers": cost_centers,
@@ -116,7 +131,18 @@ def get_project_data(from_date=None, to_date=None, company=None):
 def _get_aging_data(as_of=None, company=None, account_type="Receivable"):
     from erpnext.accounts.report.accounts_receivable.accounts_receivable import ReceivablePayableReport
 
+    companies = _allowed_companies()
+    if company == "__all":
+        combined = []
+        currencies = set()
+        for company_name in companies:
+            result = _get_aging_data(as_of, company_name, account_type)
+            currencies.add(result["currency"])
+            combined.extend(result["rows"])
+        return {"as_of": str(getdate(as_of or today())), "currency": currencies.pop() if len(currencies) == 1 else "", "company": "__all", "rows": combined}
     company = company or _default_company()
+    if company not in companies:
+        frappe.throw("You do not have access to this company.", frappe.PermissionError)
     report_date = getdate(as_of or today())
     filters = frappe._dict(
         {
@@ -173,6 +199,7 @@ def _get_aging_data(as_of=None, company=None, account_type="Receivable"):
         rows.append(
             {
                 "posting_date": str(row.posting_date),
+                "company": company,
                 "party": party_name,
                 "cost_center": row.cost_center or "",
                 "voucher_type": row.voucher_type,

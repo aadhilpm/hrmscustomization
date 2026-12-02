@@ -817,6 +817,7 @@ function reportInit(page){
   if (page === 'projects' && !r.from){ r.from = today.slice(0,4) + '-01-01'; r.to = today; }
   if (page !== 'projects' && !r.asOf) r.asOf = today;
   const args = page === 'projects' ? {from_date:r.from,to_date:r.to} : {as_of:r.asOf};
+  if (S.entity) args.company = S.entity;
   const key = JSON.stringify(args);
   if (r.key === key && (r.loading || r.data)) return;
   r.key = key; r.data = null; r.error = null; r.loading = true;
@@ -858,11 +859,11 @@ function agingFiltered(page){ const r=REPORTS[page], q=(r.search||'').trim().toL
 function agingTotals(rows){ const out={count:rows.length,invoiced:0,paid:0,outstanding:0,not_due:0,buckets:[0,0,0,0,0]};for(const x of rows){out.invoiced+=+x.invoiced||0;out.paid+=+x.paid||0;out.outstanding+=+x.outstanding||0;out.not_due+=+x.not_due||0;(x.buckets||[]).forEach((v,i)=>out.buckets[i]+=(+v||0));}return out; }
 function agingView(page){
   const r=REPORTS[page], rows=agingFiltered(page), total=agingTotals(rows), partyLabel=page==='payables'?'Supplier':'Customer', tabs=r.reportTab||S.reportTab[page], summaryTab=page==='payables'?'supplier':'customer';
-  const groupMap=new Map(); for(const x of rows){const g=groupMap.get(x.party)||{party:x.party,count:0,outstanding:0,not_due:0,buckets:[0,0,0,0,0]};g.count++;g.outstanding+=+x.outstanding||0;g.not_due+=+x.not_due||0;(x.buckets||[]).forEach((v,i)=>g.buckets[i]+=(+v||0));groupMap.set(x.party,g);}
+  const groupMap=new Map(); for(const x of rows){const partyKey=r.data.company==='__all'?`${x.company} · ${x.party}`:x.party;const g=groupMap.get(partyKey)||{party:partyKey,count:0,outstanding:0,not_due:0,buckets:[0,0,0,0,0]};g.count++;g.outstanding+=+x.outstanding||0;g.not_due+=+x.not_due||0;(x.buckets||[]).forEach((v,i)=>g.buckets[i]+=(+v||0));groupMap.set(partyKey,g);}
   const summary=[...groupMap.values()].sort((a,b)=>b.outstanding-a.outstanding);
   const amounts=x=>[x.not_due,...(x.buckets||[])].map(v=>`<td class="num">${rptMoney(v,2)}</td>`).join('');
   const summaryTable=`<div class="scroll-x"><table class="rpt-table"><thead><tr><th>${partyLabel}</th><th class="r">Open items</th><th class="r">Outstanding</th>${REPORT_BUCKETS.map(x=>`<th class="r">${x}</th>`).join('')}</tr></thead><tbody>${summary.map(x=>`<tr><td>${rptEsc(x.party)}</td><td class="num">${x.count}</td><td class="num"><b>${rptMoney(x.outstanding,2)}</b></td>${amounts(x)}</tr>`).join('')||`<tr><td colspan="9" class="rpt-empty">No open ${partyLabel.toLowerCase()} balances match.</td></tr>`}<tr class="tot"><td>Total</td><td class="num">${total.count}</td><td class="num">${rptMoney(total.outstanding,2)}</td>${amounts(total)}</tr></tbody></table></div>`;
-  const detailTable=`<div class="scroll-x"><table class="rpt-table rpt-detail-table"><thead><tr><th>Posting date</th><th>${partyLabel}</th><th>Cost center</th><th>Voucher</th><th>Due date</th><th class="r">Invoiced</th><th class="r">Paid / adj.</th><th class="r">Outstanding</th><th>Status</th>${REPORT_BUCKETS.map(x=>`<th class="r">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr><td>${rptDate(x.posting_date)}</td><td>${rptEsc(x.party)}</td><td>${rptEsc(x.cost_center)||'—'}</td><td><small>${rptEsc(x.voucher_type)}</small><br>${rptEsc(x.voucher_no)}</td><td>${rptDate(x.due_date)}</td><td class="num">${rptMoney(x.invoiced,2)}</td><td class="num">${rptMoney(x.paid,2)}</td><td class="num"><b>${rptMoney(x.outstanding,2)}</b></td><td>${x.age<0?'Not yet due':`${x.age} days overdue`}</td>${amounts(x)}</tr>`).join('')||`<tr><td colspan="15" class="rpt-empty">No open items match.</td></tr>`}<tr class="tot"><td colspan="5">Total</td><td class="num">${rptMoney(total.invoiced,2)}</td><td class="num">${rptMoney(total.paid,2)}</td><td class="num">${rptMoney(total.outstanding,2)}</td><td></td>${amounts(total)}</tr></tbody></table></div>`;
+  const detailTable=`<div class="scroll-x"><table class="rpt-table rpt-detail-table"><thead><tr>${r.data.company==='__all'?'<th>Company</th>':''}<th>Posting date</th><th>${partyLabel}</th><th>Cost center</th><th>Voucher</th><th>Due date</th><th class="r">Invoiced</th><th class="r">Paid / adj.</th><th class="r">Outstanding</th><th>Status</th>${REPORT_BUCKETS.map(x=>`<th class="r">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr>${r.data.company==='__all'?`<td>${rptEsc(x.company)}</td>`:''}<td>${rptDate(x.posting_date)}</td><td>${rptEsc(x.party)}</td><td>${rptEsc(x.cost_center)||'—'}</td><td><small>${rptEsc(x.voucher_type)}</small><br>${rptEsc(x.voucher_no)}</td><td>${rptDate(x.due_date)}</td><td class="num">${rptMoney(x.invoiced,2)}</td><td class="num">${rptMoney(x.paid,2)}</td><td class="num"><b>${rptMoney(x.outstanding,2)}</b></td><td>${x.age<0?'Not yet due':`${x.age} days overdue`}</td>${amounts(x)}</tr>`).join('')||`<tr><td colspan="15" class="rpt-empty">No open items match.</td></tr>`}<tr class="tot"><td colspan="${r.data.company==='__all'?6:5}">Total</td><td class="num">${rptMoney(total.invoiced,2)}</td><td class="num">${rptMoney(total.paid,2)}</td><td class="num">${rptMoney(total.outstanding,2)}</td><td></td>${amounts(total)}</tr></tbody></table></div>`;
   const overdue=total.outstanding-total.not_due, late=total.buckets[4];
   return rptKpis([['Total outstanding',rptMoney(total.outstanding,2),`${total.count} open items`],['Not yet due',rptMoney(total.not_due,2),total.outstanding?(total.not_due/total.outstanding*100).toFixed(1)+'% of outstanding':''],['Overdue',rptMoney(overdue,2),total.outstanding?(overdue/total.outstanding*100).toFixed(1)+'% of outstanding':''],['Over 120 days',rptMoney(late,2),total.outstanding?(late/total.outstanding*100).toFixed(1)+'% of outstanding':'',late>0]])+`<article class="card"><div class="card-head"><div><h3>${tabs===summaryTab?`Outstanding by ${partyLabel.toLowerCase()}`:`Detailed ${page}`}</h3><p class="sub">As of ${rptDate(r.data.as_of)} · amounts in ${rptEsc(r.data.currency)}</p></div></div>${tabs===summaryTab?summaryTable:detailTable}</article>`;
 }
@@ -921,7 +922,7 @@ function bindView(){
   const df = $('#dFrom', v), dt = $('#dTo', v);
   const applyRange = () => { if (!df.value || !dt.value) return; let a = df.value, b = dt.value; if (a > b) [a, b] = [b, a]; S.custom = {from:a, to:b}; S.period = 'custom'; render(); };
   if (df) df.onchange = applyRange; if (dt) dt.onchange = applyRange;
-  const es = $('#entSel', v); if (es) es.onchange = () => { S.entity = es.value; render(); };
+  const es = $('#entSel', v); if (es) es.onchange = () => { S.entity = es.value; if (['projects','payables','receivables'].includes(S.page)){ REPORTS[S.page].key=''; REPORTS[S.page].data=null; } render(); };
   v.querySelectorAll('[data-report-tab]').forEach(b => b.onclick = () => { S.reportTab[S.page] = b.dataset.reportTab; render(); });
   v.querySelectorAll('[data-report-date]').forEach(input => input.onchange = () => {
     const r = REPORTS[S.page]; r[input.dataset.reportDate] = input.value || reportToday();
@@ -1015,7 +1016,7 @@ function mount(page, wrapper){
   ROOT.addEventListener('click', e => {
     const link = e.target.closest('a[data-route]');
     if (link){ e.preventDefault(); e.stopPropagation(); const k = link.dataset.route; if (k !== S.page){ S.page = k; render(); window.scrollTo(0,0); } frappe.set_route(ROUTE, k); return; }
-    const ent = e.target.closest('[data-ent]'); if (ent){ S.entity = ent.dataset.ent; render(); }
+    const ent = e.target.closest('[data-ent]'); if (ent){ S.entity = ent.dataset.ent; if (['projects','payables','receivables'].includes(S.page)){ REPORTS[S.page].key=''; REPORTS[S.page].data=null; } render(); }
     if (e.target.closest('#syncBtn') || e.target.closest('#tbSync')) sync(true);
     if (e.target.closest('#sideBtn')) setSide(!S.sideHidden);
     const th = e.target.closest('[data-theme-set]'); if (th){ S.theme = th.dataset.themeSet; savePrefs(); render(); }
