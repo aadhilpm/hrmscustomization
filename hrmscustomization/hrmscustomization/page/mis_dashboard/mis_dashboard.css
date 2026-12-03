@@ -262,6 +262,8 @@
 .tfd .rpt-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}
 .tfd .rpt-controls label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:500;color:var(--ink-strong)}
 .tfd .rpt-controls input{height:40px;min-width:160px;padding:0 10px;border:1px solid var(--navy-40);border-radius:var(--radius-sm);background:var(--card);color:var(--ink)}
+.tfd .rpt-controls select{height:40px;min-width:150px;padding:0 32px 0 10px;border:1px solid var(--navy-40);border-radius:var(--radius-sm);background:var(--card);color:var(--ink)}
+.tfd .rpt-controls [data-project-filter]{min-width:min(340px,28vw);max-width:400px}
 .tfd .rpt-controls .rpt-search input{min-width:230px}
 .tfd .report-tabs{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 .tfd .report-tabs button{min-height:36px;padding:0 16px;border:0;border-radius:5px;background:transparent;color:var(--muted);font:inherit;font-weight:500;cursor:pointer}
@@ -287,7 +289,7 @@
 .tfd .rpt-empty,.tfd .rpt-message{padding:28px!important;color:var(--muted);text-align:center!important}
 .tfd .rpt-message h3{margin:0 0 8px;color:var(--ink-strong)}
 @media(max-width:860px){.tfd .rpt-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tfd .rpt-controls .rpt-search input{min-width:min(220px,70vw)}}
-@media(max-width:480px){.tfd .rpt-kpis{grid-template-columns:minmax(0,1fr)}.tfd .rpt-controls{width:100%}.tfd .rpt-controls label,.tfd .rpt-controls input{width:100%}.tfd .report-tabs{width:100%}.tfd .report-tabs button{flex:1;padding:0 8px}}
+@media(max-width:480px){.tfd .rpt-kpis{grid-template-columns:minmax(0,1fr)}.tfd .rpt-controls{width:100%}.tfd .rpt-controls label,.tfd .rpt-controls input,.tfd .rpt-controls select{width:100%;min-width:0;max-width:none}.tfd .report-tabs{width:100%}.tfd .report-tabs button{flex:1;padding:0 8px}}
 .tfd .chart-slot{width:100%;min-height:40px}
 .tfd .chart-slot svg{display:block}
 .tfd .select select{height:40px;min-height:40px;border-radius:10px;border-color:var(--line)}

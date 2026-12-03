@@ -29,7 +29,7 @@ const S = {
   reportTab:{projects:'projects',payables:'supplier',receivables:'customer'}
 };
 const REPORTS = {
-  projects:{data:null,loading:false,error:null,from:'',to:'',key:'',open:{},sort:['profit',false]},
+  projects:{data:null,loading:false,error:null,from:'',to:'',key:'',open:{},sort:['profit',false],projectCode:'all'},
   payables:{data:null,loading:false,error:null,asOf:'',key:'',search:'',sort:['outstanding',false]},
   receivables:{data:null,loading:false,error:null,asOf:'',key:'',search:'',sort:['outstanding',false]},
   cashbank:{data:null,loading:false,error:null,from:'',to:'',key:'',search:'',direction:'all'}
@@ -838,6 +838,11 @@ function rptHead(key,label,right=false){ const r=REPORTS[S.page], [sort,asc]=r.s
 function rptToolbar(page){
   if(page==='projects' || page==='cashbank'){
     const r=REPORTS[page];
+    if(page==='projects'){
+      const options=r.data?Object.entries(r.data.projects||{}).sort((a,b)=>(a[1].name||a[0]).localeCompare(b[1].name||b[0])).map(([code,p])=>`<option value="${rptEsc(code)}" ${r.projectCode===code?'selected':''}>${rptEsc(code)} · ${rptEsc(p.name||code)}</option>`).join(''):'';
+      const selected=r.projectCode!=='all'&&!Object.prototype.hasOwnProperty.call(r.data?.projects||{},r.projectCode)?`<option value="${rptEsc(r.projectCode)}" selected>${rptEsc(r.projectCode)}</option>`:'';
+      return `<div class="rpt-controls"><label>Project <select data-project-filter><option value="all" ${r.projectCode==='all'?'selected':''}>All projects</option>${selected}${options}</select></label><label>From <input type="date" data-report-date="from" value="${r.from}"></label><label>To <input type="date" data-report-date="to" value="${r.to}"></label></div>`;
+    }
     return `<div class="rpt-controls"><label>From <input type="date" data-report-date="from" value="${r.from}"></label><label>To <input type="date" data-report-date="to" value="${r.to}"></label>${page==='cashbank'?`<label>Payment type <select data-report-direction><option value="all" ${r.direction==='all'?'selected':''}>All</option><option value="receive" ${r.direction==='receive'?'selected':''}>Money in</option><option value="pay" ${r.direction==='pay'?'selected':''}>Money out</option></select></label><label class="rpt-search">Search <input type="search" data-report-search placeholder="Account, party or voucher" value="${r.search}"></label>`:''}</div>`;
   }
   const r=REPORTS[page];
@@ -853,7 +858,7 @@ function projectRows(data){
   return [...groups.values()].map(x=>({...x,profit:x.income-x.expense,margin:x.income?(x.income-x.expense)/x.income:null}));
 }
 function projectView(data){
-  const r=REPORTS.projects, entries=data.entries||[], projects=projectRows(data), income=entries.filter(e=>e.type==='income').reduce((a,e)=>a+(+e.amount||0),0), expense=entries.filter(e=>e.type==='expense').reduce((a,e)=>a+(+e.amount||0),0), profit=income-expense;
+  const r=REPORTS.projects, allEntries=data.entries||[], allProjects=projectRows(data), projects=r.projectCode==='all'?allProjects:allProjects.filter(p=>p.code===r.projectCode), entries=r.projectCode==='all'?allEntries:allEntries.filter(e=>e.project===r.projectCode), income=entries.filter(e=>e.type==='income').reduce((a,e)=>a+(+e.amount||0),0), expense=entries.filter(e=>e.type==='expense').reduce((a,e)=>a+(+e.amount||0),0), profit=income-expense;
   const rows=[...projects].sort((a,b)=>{const [k,asc]=r.sort;const x=a[k]??-Infinity,y=b[k]??-Infinity;return (typeof x==='string'?String(x).localeCompare(String(y)):(x-y))*(asc?1:-1);});
   const body=rows.map(p=>{const details=r.open[p.code]?`<tr class="rpt-detail"><td colspan="6"><div class="rpt-tree">${['income','expense'].map(type=>{const items=p.items.filter(e=>e.type===type), amount=items.reduce((a,e)=>a+(+e.amount||0),0), key=`${p.code}|${type}`, opened=!!r.open[key], parents=new Map();for(const item of items){const parent=item.parent_account||'Other';const group=parents.get(parent)||[];group.push(item);parents.set(parent,group);}return `<div class="rpt-tree-node"><button type="button" class="rpt-tree-toggle" data-project-tree="${rptEsc(p.code)}" data-tree-type="${type}" aria-expanded="${opened}"><span>${opened?'▾':'▸'}</span><b>${type==='income'?'Income':'Expenses'}</b><strong>${rptMoney(amount)}</strong></button>${opened?[...parents.entries()].map(([parent,children])=>`<div class="rpt-tree-branch"><div class="rpt-tree-parent">${rptEsc(parent.split(' - ')[0])} · ${rptEsc(parent.split(' - ')[1]||parent)}</div>${children.map(item=>`<div class="rpt-tree-leaf"><span>${rptEsc([item.account_number,item.category].filter(Boolean).join(' · '))}</span><b>${rptMoney(item.amount)}</b></div>`).join('')}</div>`).join(''):''}</div>`;}).join('')}</div></td></tr>`:'';return `<tr class="rpt-expand" data-project-open="${rptEsc(p.code)}"><td><b><span class="rpt-caret">${r.open[p.code]?'▾':'▸'}</span> ${rptEsc(p.code)}</b> · ${rptEsc(p.name)}</td><td>${rptEsc(p.customer)||'—'}</td><td class="num">${rptMoney(p.income)}</td><td class="num">${rptMoney(p.expense)}</td><td class="num ${p.profit<0?'rpt-negative':''}"><b>${rptMoney(p.profit)}</b></td><td class="num">${p.margin==null?'—':(p.margin*100).toFixed(1)+'%'}</td></tr>${details}`;}).join('');
   const customerRows=(()=>{const m=new Map();for(const p of projects){const key=p.customer||'Unassigned';const x=m.get(key)||{customer:key,projects:0,income:0,expense:0};x.projects++;x.income+=p.income;x.expense+=p.expense;m.set(key,x);}return [...m.values()].map(x=>({...x,profit:x.income-x.expense,margin:x.income?(x.income-x.expense)/x.income:null})).sort((a,b)=>b.profit-a.profit);})();
@@ -941,8 +946,9 @@ function bindView(){
   const df = $('#dFrom', v), dt = $('#dTo', v);
   const applyRange = () => { if (!df.value || !dt.value) return; let a = df.value, b = dt.value; if (a > b) [a, b] = [b, a]; S.custom = {from:a, to:b}; S.period = 'custom'; render(); };
   if (df) df.onchange = applyRange; if (dt) dt.onchange = applyRange;
-  const es = $('#entSel', v); if (es) es.onchange = () => { S.entity = es.value; if (['projects','payables','receivables','cashbank'].includes(S.page)){ REPORTS[S.page].key=''; REPORTS[S.page].data=null; } render(); };
+  const es = $('#entSel', v); if (es) es.onchange = () => { S.entity = es.value; if (['projects','payables','receivables','cashbank'].includes(S.page)){ REPORTS[S.page].key=''; REPORTS[S.page].data=null; } if(S.page==='projects')REPORTS.projects.projectCode='all'; render(); };
   v.querySelectorAll('[data-report-tab]').forEach(b => b.onclick = () => { S.reportTab[S.page] = b.dataset.reportTab; render(); });
+  const projectFilter=v.querySelector('[data-project-filter]'); if(projectFilter) projectFilter.onchange=()=>{REPORTS.projects.projectCode=projectFilter.value;render();};
   v.querySelectorAll('[data-report-date]').forEach(input => input.onchange = () => {
     const r = REPORTS[S.page]; r[input.dataset.reportDate] = input.value || reportToday();
     if (['projects','cashbank'].includes(S.page) && r.from && r.to && r.from > r.to) [r.from,r.to]=[r.to,r.from];
@@ -1037,7 +1043,7 @@ function mount(page, wrapper){
   ROOT.addEventListener('click', e => {
     const link = e.target.closest('a[data-route]');
     if (link){ e.preventDefault(); e.stopPropagation(); const k = link.dataset.route; if (k !== S.page){ S.page = k; render(); window.scrollTo(0,0); } frappe.set_route(ROUTE, k); return; }
-    const ent = e.target.closest('[data-ent]'); if (ent){ S.entity = ent.dataset.ent; if (['projects','payables','receivables','cashbank'].includes(S.page)){ REPORTS[S.page].key=''; REPORTS[S.page].data=null; } render(); }
+    const ent = e.target.closest('[data-ent]'); if (ent){ S.entity = ent.dataset.ent; if (['projects','payables','receivables','cashbank'].includes(S.page)){ REPORTS[S.page].key=''; REPORTS[S.page].data=null; } if(S.page==='projects')REPORTS.projects.projectCode='all'; render(); }
     if (e.target.closest('#syncBtn') || e.target.closest('#tbSync')) sync(true);
     if (e.target.closest('#sideBtn')) setSide(!S.sideHidden);
     const th = e.target.closest('[data-theme-set]'); if (th){ S.theme = th.dataset.themeSet; savePrefs(); render(); }
