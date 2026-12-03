@@ -275,8 +275,31 @@ def get_cash_bank_data(as_of=None, company=None):
         as_dict=True,
     )
 
+    upcoming = []
+    for company_name in selected_companies:
+        currency = frappe.get_cached_value("Company", company_name, "default_currency") or "QAR"
+        for account_type in ("Receivable", "Payable"):
+            report_data = _get_aging_data(as_of, company_name, account_type)
+            for row in report_data["rows"]:
+                if not row.get("due_date") or getdate(row["due_date"]) <= as_of:
+                    continue
+                upcoming.append(
+                    {
+                        "company": company_name,
+                        "currency": currency,
+                        "type": account_type,
+                        "party": row["party"],
+                        "voucher_type": row["voucher_type"],
+                        "voucher_no": row["voucher_no"],
+                        "due_date": row["due_date"],
+                        "outstanding": row["outstanding"],
+                    }
+                )
+    upcoming.sort(key=lambda row: (row["due_date"], row["company"], row["party"]))
+
     return {
         "company": "__all" if company == "__all" else selected_companies[0],
         "as_of": str(as_of),
         "accounts": accounts,
+        "upcoming": upcoming,
     }
