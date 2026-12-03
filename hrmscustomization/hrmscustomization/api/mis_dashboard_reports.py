@@ -51,12 +51,14 @@ def get_project_data(from_date=None, to_date=None, company=None):
     gl_entries = frappe.db.sql(
         f"""
         SELECT gle.project, gle.cost_center, gle.account,
-               acc.account_name, acc.root_type, SUM(gle.debit) AS debit,
+               acc.account_name, acc.account_number, acc.parent_account,
+               acc.root_type, SUM(gle.debit) AS debit,
                SUM(gle.credit) AS credit
         FROM `tabGL Entry` gle
         INNER JOIN `tabAccount` acc ON acc.name = gle.account
         WHERE {' AND '.join(conditions)}
-        GROUP BY gle.project, gle.cost_center, gle.account, acc.account_name, acc.root_type
+        GROUP BY gle.project, gle.cost_center, gle.account, acc.account_name,
+                 acc.account_number, acc.parent_account, acc.root_type
         """,
         params,
         as_dict=True,
@@ -111,6 +113,9 @@ def get_project_data(from_date=None, to_date=None, company=None):
                 "project": entry.project or "",
                 "type": "income" if entry.root_type == "Income" else "expense",
                 "category": entry.account_name or entry.account,
+                "account": entry.account,
+                "account_number": entry.account_number or "",
+                "parent_account": entry.parent_account or "",
                 "amount": amount,
                 "customer": project.get("customer", ""),
                 "cost_center": project.get("cost_center") or _cost_center_code(entry.cost_center),
@@ -231,3 +236,67 @@ def get_payables_data(as_of=None, company=None):
 @frappe.whitelist()
 def get_receivables_data(as_of=None, company=None):
     return _get_aging_data(as_of, company, "Receivable")
+
+
+@frappe.whitelist()
+def get_cash_bank_data(from_date=None, to_date=None, company=None):
+    from hrmscustomization.hrmscustomization.api.mis_dashboard import _check_access
+
+    _check_access()
+    companies = _allowed_companies()
+    if company == "__all":
+        selected_companies = companies
+    else:
+        company = company or _default_company()
+        if company not in companies:
+            frappe.throw("You do not have access to this company.", frappe.PermissionError)
+        selected_companies = [company]
+
+    as_of = getdate(to_date or today())
+    from_date = getdate(from_date or f"{as_of.year}-01-01")
+    if from_date > as_of:
+        from_date, as_of = as_of, from_date
+
+    accounts = frappe.db.sql(
+        """
+        SELECT a.name AS account, a.account_name, a.account_type, a.company,
+               a.parent_account, c.abbr AS currency,
+               COALESCE(SUM(gle.debit - gle.credit), 0) AS balance
+        FROM `tabAccount` a
+        INNER JOIN `tabCompany` c ON c.name = a.company
+        LEFT JOIN `tabGL Entry` gle ON gle.account = a.name
+            AND gle.company = a.company AND gle.posting_date <= %(as_of)s
+            AND gle.is_cancelled = 0
+        WHERE a.company IN %(companies)s
+            AND a.account_type IN ('Bank', 'Cash')
+            AND a.is_group = 0
+        GROUP BY a.name, a.account_name, a.account_type, a.company,
+                 a.parent_account, c.abbr
+        ORDER BY a.account_type, a.account_name
+        """,
+        {"companies": tuple(selected_companies), "as_of": as_of},
+        as_dict=True,
+    )
+
+    payments = frappe.db.sql(
+        """
+        SELECT pe.name AS voucher_no, pe.company, pe.posting_date,
+               pe.payment_type, pe.party_type, pe.party, pe.paid_amount,
+               pe.received_amount, pe.paid_from, pe.paid_to,
+               pe.reference_no, pe.reference_date
+        FROM `tabPayment Entry` pe
+        WHERE pe.company IN %(companies)s AND pe.docstatus = 1
+            AND pe.posting_date BETWEEN %(from_date)s AND %(to_date)s
+        ORDER BY pe.posting_date DESC, pe.name DESC
+        """,
+        {"companies": tuple(selected_companies), "from_date": from_date, "to_date": as_of},
+        as_dict=True,
+    )
+
+    return {
+        "company": "__all" if company == "__all" else selected_companies[0],
+        "from_date": str(from_date),
+        "to_date": str(as_of),
+        "accounts": accounts,
+        "payments": payments,
+    }
