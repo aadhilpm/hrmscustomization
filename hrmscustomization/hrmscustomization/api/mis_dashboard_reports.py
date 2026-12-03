@@ -239,7 +239,7 @@ def get_receivables_data(as_of=None, company=None):
 
 
 @frappe.whitelist()
-def get_cash_bank_data(from_date=None, to_date=None, company=None):
+def get_cash_bank_data(as_of=None, company=None):
     from hrmscustomization.hrmscustomization.api.mis_dashboard import _check_access
 
     _check_access()
@@ -252,10 +252,7 @@ def get_cash_bank_data(from_date=None, to_date=None, company=None):
             frappe.throw("You do not have access to this company.", frappe.PermissionError)
         selected_companies = [company]
 
-    as_of = getdate(to_date or today())
-    from_date = getdate(from_date or f"{as_of.year}-01-01")
-    if from_date > as_of:
-        from_date, as_of = as_of, from_date
+    as_of = getdate(as_of or today())
 
     accounts = frappe.db.sql(
         """
@@ -278,25 +275,8 @@ def get_cash_bank_data(from_date=None, to_date=None, company=None):
         as_dict=True,
     )
 
-    payments = frappe.db.sql(
-        """
-        SELECT pe.name AS voucher_no, pe.company, pe.posting_date,
-               pe.payment_type, pe.party_type, pe.party, pe.paid_amount,
-               pe.received_amount, pe.paid_from, pe.paid_to,
-               pe.reference_no, pe.reference_date
-        FROM `tabPayment Entry` pe
-        WHERE pe.company IN %(companies)s AND pe.docstatus = 1
-            AND pe.posting_date BETWEEN %(from_date)s AND %(to_date)s
-        ORDER BY pe.posting_date DESC, pe.name DESC
-        """,
-        {"companies": tuple(selected_companies), "from_date": from_date, "to_date": as_of},
-        as_dict=True,
-    )
-
     return {
         "company": "__all" if company == "__all" else selected_companies[0],
-        "from_date": str(from_date),
-        "to_date": str(as_of),
+        "as_of": str(as_of),
         "accounts": accounts,
-        "payments": payments,
     }

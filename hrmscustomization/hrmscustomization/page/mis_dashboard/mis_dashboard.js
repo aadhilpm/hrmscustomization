@@ -32,7 +32,7 @@ const REPORTS = {
   projects:{data:null,loading:false,error:null,from:'',to:'',key:'',open:{},sort:['profit',false],projectCode:'all'},
   payables:{data:null,loading:false,error:null,asOf:'',key:'',search:'',sort:['outstanding',false]},
   receivables:{data:null,loading:false,error:null,asOf:'',key:'',search:'',sort:['outstanding',false]},
-  cashbank:{data:null,loading:false,error:null,from:'',to:'',key:'',search:'',direction:'all'}
+  cashbank:{data:null,loading:false,error:null,asOf:'',key:''}
 };
 const PREF_KEY = 'sts-qa-fin-dashboard-prefs:' + ((window.frappe && frappe.session && frappe.session.user) || 'guest');
 function loadPrefs(){ let p = {}; try { p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; } catch {}
@@ -816,9 +816,10 @@ const REPORT_BUCKETS = ['Not yet due','0–30','31–60','61–90','91–120','1
 function reportToday(){ return (frappe.datetime && frappe.datetime.get_today()) || new Date().toISOString().slice(0,10); }
 function reportInit(page){
   const r = REPORTS[page], today = reportToday();
-  if ((page === 'projects' || page === 'cashbank') && !r.from){ r.from = today.slice(0,4) + '-01-01'; r.to = today; }
+  if (page === 'projects' && !r.from){ r.from = today.slice(0,4) + '-01-01'; r.to = today; }
+  if (page === 'cashbank' && !r.asOf) r.asOf = today;
   if (page !== 'projects' && page !== 'cashbank' && !r.asOf) r.asOf = today;
-  const args = (page === 'projects' || page === 'cashbank') ? {from_date:r.from,to_date:r.to} : {as_of:r.asOf};
+  const args = page === 'projects' ? {from_date:r.from,to_date:r.to} : {as_of:r.asOf};
   if (S.entity) args.company = S.entity;
   const key = JSON.stringify(args);
   if (r.key === key && (r.loading || r.data)) return;
@@ -836,20 +837,20 @@ function rptDate(v){ if(!v) return '—'; const d = new Date(v+'T00:00:00'); ret
 function rptTabBar(page){ return `<nav class="report-tabs" role="tablist">${REPORT_TABS[page].map(([id,label])=>`<button type="button" role="tab" data-report-tab="${id}" aria-pressed="${S.reportTab[page]===id}">${label}</button>`).join('')}</nav>`; }
 function rptHead(key,label,right=false){ const r=REPORTS[S.page], [sort,asc]=r.sort, on=sort===key; return `<th class="${right?'r':''} rpt-sort ${on?'is-sorted':''}" data-rpt-sort="${key}" aria-sort="${on?(asc?'ascending':'descending'):'none'}">${label}</th>`; }
 function rptToolbar(page){
-  if(page==='projects' || page==='cashbank'){
+  if(page==='projects'){
     const r=REPORTS[page];
     if(page==='projects'){
       const options=r.data?Object.entries(r.data.projects||{}).sort((a,b)=>(a[1].name||a[0]).localeCompare(b[1].name||b[0])).map(([code,p])=>`<option value="${rptEsc(code)}" ${r.projectCode===code?'selected':''}>${rptEsc(code)} · ${rptEsc(p.name||code)}</option>`).join(''):'';
       const selected=r.projectCode!=='all'&&!Object.prototype.hasOwnProperty.call(r.data?.projects||{},r.projectCode)?`<option value="${rptEsc(r.projectCode)}" selected>${rptEsc(r.projectCode)}</option>`:'';
       return `<div class="rpt-controls"><label>Project <select data-project-filter><option value="all" ${r.projectCode==='all'?'selected':''}>All projects</option>${selected}${options}</select></label><label>From <input type="date" data-report-date="from" value="${r.from}"></label><label>To <input type="date" data-report-date="to" value="${r.to}"></label></div>`;
     }
-    return `<div class="rpt-controls"><label>From <input type="date" data-report-date="from" value="${r.from}"></label><label>To <input type="date" data-report-date="to" value="${r.to}"></label>${page==='cashbank'?`<label>Payment type <select data-report-direction><option value="all" ${r.direction==='all'?'selected':''}>All</option><option value="receive" ${r.direction==='receive'?'selected':''}>Money in</option><option value="pay" ${r.direction==='pay'?'selected':''}>Money out</option></select></label><label class="rpt-search">Search <input type="search" data-report-search placeholder="Account, party or voucher" value="${r.search}"></label>`:''}</div>`;
   }
+  if(page==='cashbank') return `<div class="rpt-controls"><label>As of <input type="date" data-report-date="asOf" value="${REPORTS.cashbank.asOf}"></label></div>`;
   const r=REPORTS[page];
   return `<div class="rpt-controls"><label>As of <input type="date" data-report-date="asOf" value="${r.asOf}"></label><label class="rpt-search">Search <input type="search" data-report-search placeholder="${page==='payables'?'Supplier':'Customer'} or voucher no." value="${r.search}"></label></div>`;
 }
-function rptHeader(page){ const title=page==='projects'?'PROJECT PROFITABILITY':page==='payables'?'PAYABLES AGING':page==='receivables'?'RECEIVABLES AGING':'CASH & BANK'; const sub=page==='projects'?'Income, expense and net profit by project and customer':page==='payables'?'Open supplier balances grouped by due date':page==='receivables'?'Open customer balances grouped by due date':'Bank balances, cash accounts and posted payment entries'; const currency=REPORTS[page].data&&REPORTS[page].data.currency; return `<section class="top rpt-top"><div class="title"><h1>${title}</h1><p>${sub}${currency?` · amounts in ${rptEsc(currency)}`:''}</p></div>${rptToolbar(page)}</section>${REPORT_TABS[page]?rptTabBar(page):''}`; }
-function rptKpis(items){ return `<section class="grid kpis rpt-kpis">${items.map(([label,value,sub,neg])=>`<article class="kpi ${neg?'rpt-negative':''}"><span class="lbl">${label}</span><span class="val"><b>${value}</b></span><span class="cmp">${sub||''}</span></article>`).join('')}</section>`; }
+function rptHeader(page){ const title=page==='projects'?'PROJECT PROFITABILITY':page==='payables'?'PAYABLES AGING':page==='receivables'?'RECEIVABLES AGING':'CASH & BANK'; const sub=page==='projects'?'Income, expense and net profit by project and customer':page==='payables'?'Open supplier balances grouped by due date':page==='receivables'?'Open customer balances grouped by due date':'Bank and cash account balances'; const currency=REPORTS[page].data&&REPORTS[page].data.currency; return `<section class="top rpt-top"><div class="title"><h1>${title}</h1><p>${sub}${currency?` · amounts in ${rptEsc(currency)}`:''}</p></div>${rptToolbar(page)}</section>${REPORT_TABS[page]?rptTabBar(page):''}`; }
+function rptKpis(items){ return `<section class="grid kpis rpt-kpis ${items.length===2?'rpt-kpis-2':''}">${items.map(([label,value,sub,neg])=>`<article class="kpi ${neg?'rpt-negative':''}"><span class="lbl">${label}</span><span class="val"><b>${value}</b></span><span class="cmp">${sub||''}</span></article>`).join('')}</section>`; }
 function rptLoading(page){ const r=REPORTS[page]; return r.error?`<article class="card rpt-message"><h3>Report unavailable</h3><p class="sub">${rptEsc(r.error)}</p><button class="btn primary" type="button" data-report-retry>Try again</button></article>`:`<article class="card rpt-message">Loading report…</article>`; }
 function rptMoney(v,d=0){ return rptNum(v,d); }
 function projectRows(data){
@@ -879,17 +880,13 @@ function agingView(page){
   return rptKpis([['Total outstanding',rptMoney(total.outstanding,2),`${total.count} open items`],['Not yet due',rptMoney(total.not_due,2),total.outstanding?(total.not_due/total.outstanding*100).toFixed(1)+'% of outstanding':''],['Overdue',rptMoney(overdue,2),total.outstanding?(overdue/total.outstanding*100).toFixed(1)+'% of outstanding':''],['Over 120 days',rptMoney(late,2),total.outstanding?(late/total.outstanding*100).toFixed(1)+'% of outstanding':'',late>0]])+`<article class="card"><div class="card-head"><div><h3>${tabs===summaryTab?`Outstanding by ${partyLabel.toLowerCase()}`:`Detailed ${page}`}</h3><p class="sub">As of ${rptDate(r.data.as_of)} · amounts in ${rptEsc(r.data.currency)}</p></div></div>${tabs===summaryTab?summaryTable:detailTable}</article>`;
 }
 function cashBankView(data){
-  const r=REPORTS.cashbank, accounts=data.accounts||[], payments=data.payments||[];
-  const visiblePayments=payments.filter(p=>{const dir=(p.payment_type||'').toLowerCase(), amount=dir==='receive'?(+p.received_amount||0):(+p.paid_amount||0), hay=[p.company,p.party,p.party_type,p.voucher_no,p.reference_no,p.paid_from,p.paid_to].join(' ').toLowerCase();return (r.direction==='all'||(r.direction==='receive'&&dir==='receive')||(r.direction==='pay'&&dir==='pay'))&&(!r.search||hay.includes(r.search.toLowerCase()));});
-  const bank=accounts.filter(a=>a.account_type==='Bank'), cash=accounts.filter(a=>a.account_type==='Cash'), totalBank=bank.reduce((n,a)=>n+(+a.balance||0),0), totalCash=cash.reduce((n,a)=>n+(+a.balance||0),0), received=payments.filter(p=>p.payment_type==='Receive').reduce((n,p)=>n+(+p.received_amount||0),0), paid=payments.filter(p=>p.payment_type==='Pay').reduce((n,p)=>n+(+p.paid_amount||0),0), max=Math.max(1,...accounts.map(a=>Math.abs(+a.balance||0)));
+  const accounts=data.accounts||[];
+  const bank=accounts.filter(a=>a.account_type==='Bank'), cash=accounts.filter(a=>a.account_type==='Cash'), totalBank=bank.reduce((n,a)=>n+(+a.balance||0),0), totalCash=cash.reduce((n,a)=>n+(+a.balance||0),0), max=Math.max(1,...accounts.map(a=>Math.abs(+a.balance||0)));
   const accountCards=(list,type)=>list.length?list.map(a=>`<article class="card cash-account"><span class="cash-account-kind">${type==='Bank'?'BANK ACCOUNT':'CASH ACCOUNT'}</span><h4>${rptEsc(data.company==='__all'?`${a.company} · ${a.account_name}`:a.account_name)}</h4><strong>${rptMoney(a.balance,2)} <small>${rptEsc(a.currency||'')}</small></strong><div class="cash-meter"><i style="width:${Math.max(2,Math.abs(+a.balance||0)/max*100)}%"></i></div></article>`).join(''):`<article class="card rpt-message">No ${type.toLowerCase()} accounts found.</article>`;
-  const graph=accounts.length?`<article class="card"><div class="card-head"><div><h3>Account balance comparison</h3><p class="sub">Ledger balances as of ${rptDate(data.to_date)}</p></div></div><div class="cash-chart">${accounts.slice().sort((a,b)=>Math.abs(+b.balance||0)-Math.abs(+a.balance||0)).map(a=>`<div class="cash-chart-row"><span title="${rptEsc(a.account_name)}">${rptEsc(data.company==='__all'?`${a.company} · ${a.account_name}`:a.account_name)}</span><div class="cash-chart-track"><i class="${+a.balance<0?'negative':''}" style="width:${Math.max(1,Math.abs(+a.balance||0)/max*100)}%"></i></div><b>${rptMoney(a.balance,2)}</b></div>`).join('')}</div></article>`:'';
-  const paymentRows=visiblePayments.map(p=>{const dir=(p.payment_type||'').toLowerCase(), incoming=dir==='receive', amount=incoming?(+p.received_amount||0):(+p.paid_amount||0);return `<tr><td>${rptDate(p.posting_date)}</td>${data.company==='__all'?`<td>${rptEsc(p.company)}</td>`:''}<td><span class="cash-direction ${incoming?'in':'out'}">${incoming?'Money in':dir==='pay'?'Money out':'Transfer'}</span></td><td>${rptEsc(p.party_type&&p.party?`${p.party_type}: ${p.party}`:p.party||'—')}</td><td>${rptEsc(p.voucher_no)}</td><td>${rptEsc(p.reference_no)||'—'}</td><td>${rptEsc(p.paid_from)||'—'} → ${rptEsc(p.paid_to)||'—'}</td><td class="num">${rptMoney(amount,2)}</td></tr>`;}).join('');
-  const colspan=data.company==='__all'?8:7;
-  return rptKpis([['Bank balances',rptMoney(totalBank,2),`${bank.length} accounts`],['Cash balances',rptMoney(totalCash,2),`${cash.length} accounts`],['Payments received',rptMoney(received,2),`${payments.filter(p=>p.payment_type==='Receive').length} entries`],['Payments made',rptMoney(paid,2),`${payments.filter(p=>p.payment_type==='Pay').length} entries`]])+
-    `<article class="card"><div class="card-head"><div><h3>Bank accounts — available ledger balance</h3><p class="sub">As of ${rptDate(data.to_date)}</p></div></div><div class="cash-account-grid">${accountCards(bank,'Bank')}</div></article>`+
-    `<article class="card"><div class="card-head"><div><h3>Cash accounts — ledger balance</h3><p class="sub">As of ${rptDate(data.to_date)}</p></div></div><div class="cash-account-grid">${accountCards(cash,'Cash')}</div></article>`+
-    graph+`<article class="card"><div class="card-head"><div><h3>Payment entries</h3><p class="sub">Posted entries from ${rptDate(data.from_date)} to ${rptDate(data.to_date)} · ${visiblePayments.length} shown</p></div></div><div class="scroll-x"><table class="rpt-table"><thead><tr><th>Date</th>${data.company==='__all'?'<th>Company</th>':''}<th>Type</th><th>Party</th><th>Voucher</th><th>Reference</th><th>Accounts</th><th class="r">Amount</th></tr></thead><tbody>${paymentRows||`<tr><td colspan="${colspan}" class="rpt-empty">No payment entries match these filters.</td></tr>`}</tbody></table></div></article>`;
+  const graph=accounts.length?`<article class="card"><div class="card-head"><div><h3>Account balance comparison</h3><p class="sub">Ledger balances as of ${rptDate(data.as_of)}</p></div></div><div class="cash-chart">${accounts.slice().sort((a,b)=>Math.abs(+b.balance||0)-Math.abs(+a.balance||0)).map(a=>`<div class="cash-chart-row"><span title="${rptEsc(a.account_name)}">${rptEsc(data.company==='__all'?`${a.company} · ${a.account_name}`:a.account_name)}</span><div class="cash-chart-track"><i class="${+a.balance<0?'negative':''}" style="width:${Math.max(1,Math.abs(+a.balance||0)/max*100)}%"></i></div><b>${rptMoney(a.balance,2)}</b></div>`).join('')}</div></article>`:'';
+  return rptKpis([['Bank balances',rptMoney(totalBank,2),`${bank.length} accounts`],['Cash balances',rptMoney(totalCash,2),`${cash.length} accounts`]])+
+    `<article class="card"><div class="card-head"><div><h3>Bank accounts — available ledger balance</h3><p class="sub">As of ${rptDate(data.as_of)}</p></div></div><div class="cash-account-grid">${accountCards(bank,'Bank')}</div></article>`+
+    `<article class="card"><div class="card-head"><div><h3>Cash accounts — ledger balance</h3><p class="sub">As of ${rptDate(data.as_of)}</p></div></div><div class="cash-account-grid">${accountCards(cash,'Cash')}</div></article>`+graph;
 }
 function renderReportPage(page){
   reportInit(page);
@@ -951,14 +948,13 @@ function bindView(){
   const projectFilter=v.querySelector('[data-project-filter]'); if(projectFilter) projectFilter.onchange=()=>{REPORTS.projects.projectCode=projectFilter.value;render();};
   v.querySelectorAll('[data-report-date]').forEach(input => input.onchange = () => {
     const r = REPORTS[S.page]; r[input.dataset.reportDate] = input.value || reportToday();
-    if (['projects','cashbank'].includes(S.page) && r.from && r.to && r.from > r.to) [r.from,r.to]=[r.to,r.from];
+    if (S.page==='projects' && r.from && r.to && r.from > r.to) [r.from,r.to]=[r.to,r.from];
     r.key=''; r.data=null; render();
   });
   v.querySelectorAll('[data-report-search]').forEach(input => input.oninput = () => {
     const r=REPORTS[S.page], pos=input.selectionStart; r.search=input.value; render();
     const next=v.querySelector('[data-report-search]'); if(next){next.focus();next.setSelectionRange(pos,pos);}
   });
-  const direction=v.querySelector('[data-report-direction]'); if(direction) direction.onchange=()=>{REPORTS.cashbank.direction=direction.value;render();};
   v.querySelectorAll('[data-rpt-sort]').forEach(th => th.onclick = () => {
     const r=REPORTS[S.page], key=th.dataset.rptSort;
     r.sort=[key,r.sort[0]===key?!r.sort[1]:false]; render();

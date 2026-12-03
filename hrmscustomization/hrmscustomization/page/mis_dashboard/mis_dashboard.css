@@ -269,6 +269,7 @@
 .tfd .report-tabs button{min-height:36px;padding:0 16px;border:0;border-radius:5px;background:transparent;color:var(--muted);font:inherit;font-weight:500;cursor:pointer}
 .tfd .report-tabs button[aria-pressed="true"]{background:var(--tab-on-bg);color:var(--tab-on-ink)}
 .tfd .rpt-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tfd .rpt-kpis-2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tfd .rpt-kpis .kpi{min-width:0;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .tfd .rpt-kpis .val b{font-size:clamp(20px,1.5vw,30px);overflow-wrap:anywhere}
 .tfd .rpt-negative .val b{color:var(--neg)}
