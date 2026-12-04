@@ -368,5 +368,24 @@
 .tfd .cash-direction{display:inline-flex;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600;white-space:nowrap}
 .tfd .cash-direction.in{background:var(--fav-bg);color:var(--fav-ink)}
 .tfd .cash-direction.out{background:var(--adv-bg);color:var(--adv-ink)}
+.tfd .cash-plan-controls{display:grid;grid-template-columns:repeat(3,minmax(180px,1fr));gap:14px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.tfd .cash-plan-input{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:var(--ink-strong)}
+.tfd .cash-plan-input input,.tfd .cash-plan-input select{height:40px;min-width:0;padding:0 10px;border:1px solid var(--navy-40);border-radius:var(--radius-sm);background:var(--card);color:var(--ink)}
+.tfd .cash-plan-note{padding:12px 16px;border-left:3px solid var(--sand);border-radius:6px;background:var(--soft);color:var(--muted);font-size:12px}
+.tfd .cash-plan-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.tfd .cash-plan-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px;color:var(--muted);font-size:11px}
+.tfd .cash-plan-legend span{display:inline-flex;align-items:center;gap:6px}
+.tfd .cash-plan-legend i{width:10px;height:10px;border-radius:2px}
+.tfd .cash-plan-costs{display:flex;flex-direction:column;gap:12px}
+.tfd .cash-plan-cost{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:center;font-size:12px}
+.tfd .cash-plan-cost span{overflow-wrap:anywhere}
+.tfd .cash-plan-cost b{color:var(--ink-strong);font-variant-numeric:tabular-nums}
+.tfd .cash-plan-track{grid-column:1/3;height:7px;margin:0;border-radius:5px;background:var(--track);overflow:hidden}
+.tfd .cash-plan-track i{display:block;height:100%;border-radius:inherit;background:var(--cy)}
+.tfd .cash-plan-check{display:flex;align-items:center;gap:8px;cursor:pointer}
+.tfd .cash-plan-check input{width:16px;height:16px;flex:none;accent-color:var(--cy)}
 @media(max-width:860px){.tfd .cash-account-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.tfd .cash-plan-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.tfd .cash-plan-controls{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.tfd .cash-account-grid{grid-template-columns:minmax(0,1fr)}.tfd .cash-chart-row{grid-template-columns:minmax(100px,1fr) minmax(60px,1fr)}.tfd .cash-chart-row>span{grid-column:1/3}.tfd .cash-chart-row>b{font-size:12px}}
+@media print{.tfd .side,.tfd #util,.tfd [data-cash-plan-print],.tfd [data-cash-plan-close]{display:none!important}.tfd .app{display:block;min-height:0}.tfd .main{padding:0}.tfd .wrap{padding:0}.tfd .card{break-inside:avoid;box-shadow:none}.tfd .cash-plan-controls{background:#fff}}

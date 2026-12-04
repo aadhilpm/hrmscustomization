@@ -275,31 +275,124 @@ def get_cash_bank_data(as_of=None, company=None):
         as_dict=True,
     )
 
-    upcoming = []
-    for company_name in selected_companies:
-        currency = frappe.get_cached_value("Company", company_name, "default_currency") or "QAR"
-        for account_type in ("Receivable", "Payable"):
-            report_data = _get_aging_data(as_of, company_name, account_type)
-            for row in report_data["rows"]:
-                if not row.get("due_date") or getdate(row["due_date"]) <= as_of:
-                    continue
-                upcoming.append(
-                    {
-                        "company": company_name,
-                        "currency": currency,
-                        "type": account_type,
-                        "party": row["party"],
-                        "voucher_type": row["voucher_type"],
-                        "voucher_no": row["voucher_no"],
-                        "due_date": row["due_date"],
-                        "outstanding": row["outstanding"],
-                    }
-                )
-    upcoming.sort(key=lambda row: (row["due_date"], row["company"], row["party"]))
+    current_date = getdate(today())
+    upcoming = frappe.db.sql(
+        """
+        SELECT pe.name AS voucher_no, pe.company, pe.posting_date,
+               pe.payment_type, pe.party_type, pe.party, pe.paid_amount,
+               pe.received_amount, pe.paid_from, pe.paid_to,
+               pe.reference_no, c.default_currency AS currency
+        FROM `tabPayment Entry` pe
+        INNER JOIN `tabCompany` c ON c.name = pe.company
+        WHERE pe.company IN %(companies)s AND pe.docstatus = 1
+            AND pe.posting_date > %(current_date)s
+        ORDER BY pe.posting_date, pe.name
+        """,
+        {"companies": tuple(selected_companies), "current_date": current_date},
+        as_dict=True,
+    )
 
     return {
         "company": "__all" if company == "__all" else selected_companies[0],
         "as_of": str(as_of),
+        "upcoming_from": str(current_date),
         "accounts": accounts,
         "upcoming": upcoming,
+    }
+
+
+@frappe.whitelist()
+def get_cash_planning_data(as_of=None, company=None):
+    from hrmscustomization.hrmscustomization.api.mis_dashboard import _check_access, classify_pl
+
+    _check_access()
+    companies = _allowed_companies()
+    if company == "__all":
+        selected_companies = companies
+    else:
+        company = company or _default_company()
+        if company not in companies:
+            frappe.throw("You do not have access to this company.", frappe.PermissionError)
+        selected_companies = [company]
+
+    as_of = getdate(as_of or today())
+    accounts = frappe.get_all(
+        "Account",
+        filters={"company": ["in", selected_companies], "root_type": ["in", ["Income", "Expense"]], "is_group": 0},
+        fields=["name", "company", "account_name", "account_number", "parent_account", "account_type", "root_type"],
+    )
+    account_map = {account.name: account for account in accounts}
+    monthly_rows = frappe.db.sql(
+        """
+        SELECT gle.company, gle.account, MONTH(gle.posting_date) AS month,
+               SUM(gle.debit - gle.credit) AS amount
+        FROM `tabGL Entry` gle
+        INNER JOIN `tabAccount` acc ON acc.name = gle.account
+        WHERE gle.company IN %(companies)s AND gle.is_cancelled = 0
+            AND acc.root_type IN ('Income', 'Expense')
+            AND gle.posting_date BETWEEN %(year_start)s AND %(as_of)s
+        GROUP BY gle.company, gle.account, MONTH(gle.posting_date)
+        """,
+        {
+            "companies": tuple(selected_companies),
+            "year_start": getdate(f"{as_of.year}-01-01"),
+            "as_of": as_of,
+        },
+        as_dict=True,
+    )
+
+    account_values = {}
+    totals = {key: [0.0] * 12 for key in ("income", "sales", "expense", "direct", "indirect")}
+    for row in monthly_rows:
+        account = account_map.get(row.account)
+        if not account:
+            continue
+        section, _, sign = classify_pl(account)
+        amount = flt(row.amount) * sign
+        month = int(row.month) - 1
+        if section in ("rev", "oi"):
+            totals["income"][month] += amount
+        elif section == "disc":
+            totals["income"][month] -= amount
+        if section == "rev":
+            totals["sales"][month] += amount
+        elif section == "disc":
+            totals["sales"][month] -= amount
+        if section in ("cogs", "opex", "da", "int"):
+            totals["expense"][month] += amount
+        if section == "cogs":
+            totals["direct"][month] += amount
+        elif section in ("opex", "da", "int"):
+            totals["indirect"][month] += amount
+
+        if section in ("cogs", "opex", "da", "int"):
+            key = f"{row.company}::{row.account}"
+            value = account_values.setdefault(
+                key,
+                {
+                    "key": key,
+                    "company": row.company,
+                    "account": row.account,
+                    "account_number": account.account_number or "",
+                    "name": account.account_name or row.account,
+                    "section": section,
+                    "monthly": [0.0] * 12,
+                },
+            )
+            value["monthly"][month] += amount
+
+    for values in totals.values():
+        for index, value in enumerate(values):
+            values[index] = round(value, 2)
+    for account in account_values.values():
+        account["monthly"] = [round(value, 2) for value in account["monthly"]]
+
+    return {
+        "company": "__all" if company == "__all" else selected_companies[0],
+        "as_of": str(as_of),
+        "year": as_of.year,
+        "month_count": as_of.month,
+        "currency": frappe.get_cached_value("Company", selected_companies[0], "default_currency") if len(selected_companies) == 1 else "",
+        **totals,
+        "accounts": sorted(account_values.values(), key=lambda row: (row["company"], row["account_number"], row["name"])),
     }

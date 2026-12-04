@@ -25,7 +25,7 @@ const S = {
   page:'overview', entity:null, period:'ytd', custom:null,
   trendsTab:'rev', stmtTab:'pl', flowMode:'summary', bridge:'ebit', bridgeOpen:true, bridgeWide:false,
   mcp:true, downloads:true,
-  theme:'light', sideHidden:false, fs:false,
+  theme:'light', sideHidden:false, fs:false, cashPlanOpen:false,
   reportTab:{projects:'projects',payables:'supplier',receivables:'customer'}
 };
 const REPORTS = {
@@ -34,6 +34,7 @@ const REPORTS = {
   receivables:{data:null,loading:false,error:null,asOf:'',key:'',search:'',sort:['outstanding',false]},
   cashbank:{data:null,loading:false,error:null,asOf:'',key:''}
 };
+const CASH_PLANNER = {data:null,loading:false,error:null,key:'',prefsKey:'',baseline:0,reserveMonths:3,buffer:10,openingCash:null,openingCashManual:false,collections:null,other:0,included:{}};
 const PREF_KEY = 'sts-qa-fin-dashboard-prefs:' + ((window.frappe && frappe.session && frappe.session.user) || 'guest');
 function loadPrefs(){ let p = {}; try { p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; } catch {}
   S.theme = p.theme === 'dark' || p.theme === 'light' ? p.theme : (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
@@ -845,11 +846,11 @@ function rptToolbar(page){
       return `<div class="rpt-controls"><label>Project <select data-project-filter><option value="all" ${r.projectCode==='all'?'selected':''}>All projects</option>${selected}${options}</select></label><label>From <input type="date" data-report-date="from" value="${r.from}"></label><label>To <input type="date" data-report-date="to" value="${r.to}"></label></div>`;
     }
   }
-  if(page==='cashbank') return `<div class="rpt-controls"><label>As of <input type="date" data-report-date="asOf" value="${REPORTS.cashbank.asOf}"></label></div>`;
+  if(page==='cashbank') return S.cashPlanOpen?`<div class="rpt-controls"><button type="button" class="btn" data-cash-plan-print>Print / PDF</button><button type="button" class="btn" data-cash-plan-close>Back to Cash &amp; Bank</button></div>`:`<div class="rpt-controls"><label>As of <input type="date" data-report-date="asOf" value="${REPORTS.cashbank.asOf}"></label><button type="button" class="btn primary" data-cash-plan-open>Cash planning</button></div>`;
   const r=REPORTS[page];
   return `<div class="rpt-controls"><label>As of <input type="date" data-report-date="asOf" value="${r.asOf}"></label><label class="rpt-search">Search <input type="search" data-report-search placeholder="${page==='payables'?'Supplier':'Customer'} or voucher no." value="${r.search}"></label></div>`;
 }
-function rptHeader(page){ const title=page==='projects'?'PROJECT PROFITABILITY':page==='payables'?'PAYABLES AGING':page==='receivables'?'RECEIVABLES AGING':'CASH & BANK'; const sub=page==='projects'?'Income, expense and net profit by project and customer':page==='payables'?'Open supplier balances grouped by due date':page==='receivables'?'Open customer balances grouped by due date':'Bank and cash account balances'; const currency=REPORTS[page].data&&REPORTS[page].data.currency; return `<section class="top rpt-top"><div class="title"><h1>${title}</h1><p>${sub}${currency?` · amounts in ${rptEsc(currency)}`:''}</p></div>${rptToolbar(page)}</section>${REPORT_TABS[page]?rptTabBar(page):''}`; }
+function rptHeader(page){ const planning=page==='cashbank'&&S.cashPlanOpen, title=page==='projects'?'PROJECT PROFITABILITY':page==='payables'?'PAYABLES AGING':page==='receivables'?'RECEIVABLES AGING':planning?'CASH PLANNING':'CASH & BANK'; const sub=page==='projects'?'Income, expense and net profit by project and customer':page==='payables'?'Open supplier balances grouped by due date':page==='receivables'?'Open customer balances grouped by due date':planning?'Optional management planning estimates from this company’s P&L':'Bank and cash account balances'; const currency=planning?CASH_PLANNER.data&&CASH_PLANNER.data.currency:REPORTS[page].data&&REPORTS[page].data.currency; return `<section class="top rpt-top"><div class="title"><h1>${title}</h1><p>${sub}${currency?` · amounts in ${rptEsc(currency)}`:''}</p></div>${rptToolbar(page)}</section>${REPORT_TABS[page]?rptTabBar(page):''}`; }
 function rptKpis(items){ return `<section class="grid kpis rpt-kpis ${items.length===2?'rpt-kpis-2':''}">${items.map(([label,value,sub,neg])=>`<article class="kpi ${neg?'rpt-negative':''}"><span class="lbl">${label}</span><span class="val"><b>${value}</b></span><span class="cmp">${sub||''}</span></article>`).join('')}</section>`; }
 function rptLoading(page){ const r=REPORTS[page]; return r.error?`<article class="card rpt-message"><h3>Report unavailable</h3><p class="sub">${rptEsc(r.error)}</p><button class="btn primary" type="button" data-report-retry>Try again</button></article>`:`<article class="card rpt-message">Loading report…</article>`; }
 function rptMoney(v,d=0){ return rptNum(v,d); }
@@ -882,26 +883,93 @@ function agingView(page){
 function cashBankView(data){
   const accounts=data.accounts||[];
   const bank=accounts.filter(a=>a.account_type==='Bank'), cash=accounts.filter(a=>a.account_type==='Cash'), totalBank=bank.reduce((n,a)=>n+(+a.balance||0),0), totalCash=cash.reduce((n,a)=>n+(+a.balance||0),0), max=Math.max(1,...accounts.map(a=>Math.abs(+a.balance||0)));
-  const upcoming=(data.upcoming||[]).filter(row=>row.due_date>data.as_of), receipts=upcoming.filter(row=>row.type==='Receivable'), payments=upcoming.filter(row=>row.type==='Payable'), receiptTotal=receipts.reduce((n,row)=>n+(+row.outstanding||0),0), paymentTotal=payments.reduce((n,row)=>n+(+row.outstanding||0),0);
+  const upcoming=data.upcoming||[], receipts=upcoming.filter(row=>row.payment_type==='Receive'), payments=upcoming.filter(row=>row.payment_type==='Pay'), receiptTotal=receipts.reduce((n,row)=>n+(+row.received_amount||0),0), paymentTotal=payments.reduce((n,row)=>n+(+row.paid_amount||0),0);
   const accountCards=(list,type)=>list.length?list.map(a=>`<article class="card cash-account"><span class="cash-account-kind">${type==='Bank'?'BANK ACCOUNT':'CASH ACCOUNT'}</span><h4>${rptEsc(data.company==='__all'?`${a.company} · ${a.account_name}`:a.account_name)}</h4><strong>${rptMoney(a.balance,2)} <small>${rptEsc(a.currency||'')}</small></strong><div class="cash-meter"><i style="width:${Math.max(2,Math.abs(+a.balance||0)/max*100)}%"></i></div></article>`).join(''):`<article class="card rpt-message">No ${type.toLowerCase()} accounts found.</article>`;
   const graph=accounts.length?`<article class="card"><div class="card-head"><div><h3>Account balance comparison</h3><p class="sub">Ledger balances as of ${rptDate(data.as_of)}</p></div></div><div class="cash-chart">${accounts.slice().sort((a,b)=>Math.abs(+b.balance||0)-Math.abs(+a.balance||0)).map(a=>`<div class="cash-chart-row"><span title="${rptEsc(a.account_name)}">${rptEsc(data.company==='__all'?`${a.company} · ${a.account_name}`:a.account_name)}</span><div class="cash-chart-track"><i class="${+a.balance<0?'negative':''}" style="width:${Math.max(1,Math.abs(+a.balance||0)/max*100)}%"></i></div><b>${rptMoney(a.balance,2)}</b></div>`).join('')}</div></article>`:'';
-  const upcomingRows=upcoming.map(row=>`<tr><td>${rptDate(row.due_date)}</td>${data.company==='__all'?`<td>${rptEsc(row.company)}</td>`:''}<td><span class="cash-direction ${row.type==='Receivable'?'in':'out'}">${row.type==='Receivable'?'Money in':'Money out'}</span></td><td>${rptEsc(row.type==='Receivable'?'Customer':'Supplier')}: ${rptEsc(row.party)}</td><td><small>${rptEsc(row.voucher_type)}</small><br>${rptEsc(row.voucher_no)}</td><td class="num">${rptMoney(row.outstanding,2)} <small>${rptEsc(row.currency||'')}</small></td></tr>`).join('');
-  const upcomingTable=`<article class="card"><div class="card-head"><div><h3>Upcoming payments and receipts</h3><p class="sub">Open invoices due after ${rptDate(data.as_of)} · ${upcoming.length} transactions</p></div></div><div class="scroll-x"><table class="rpt-table"><thead><tr><th>Due date</th>${data.company==='__all'?'<th>Company</th>':''}<th>Type</th><th>Party</th><th>Invoice</th><th class="r">Outstanding</th></tr></thead><tbody>${upcomingRows||`<tr><td colspan="${data.company==='__all'?6:5}" class="rpt-empty">No upcoming payments or receipts.</td></tr>`}</tbody></table></div></article>`;
-  return rptKpis([['Bank balances',rptMoney(totalBank,2),`${bank.length} accounts`],['Cash balances',rptMoney(totalCash,2),`${cash.length} accounts`],['Upcoming receipts',rptMoney(receiptTotal,2),`${receipts.length} invoices`],['Upcoming payments',rptMoney(paymentTotal,2),`${payments.length} invoices`]])+
+  const upcomingRows=upcoming.map(row=>{const incoming=row.payment_type==='Receive', transfer=row.payment_type==='Internal Transfer', amount=incoming?(+row.received_amount||0):(+row.paid_amount||0);return `<tr><td>${rptDate(row.posting_date)}</td>${data.company==='__all'?`<td>${rptEsc(row.company)}</td>`:''}<td><span class="cash-direction ${incoming?'in':'out'}">${incoming?'Money in':transfer?'Internal transfer':'Money out'}</span></td><td>${rptEsc(row.party_type&&row.party?`${row.party_type}: ${row.party}`:row.party||'—')}</td><td>${rptEsc(row.voucher_no)}</td><td>${rptEsc(row.reference_no)||'—'}</td><td>${rptEsc(row.paid_from)||'—'} → ${rptEsc(row.paid_to)||'—'}</td><td class="num">${rptMoney(amount,2)} <small>${rptEsc(row.currency||'')}</small></td></tr>`;}).join('');
+  const upcomingTable=`<article class="card"><div class="card-head"><div><h3>Upcoming payment entries</h3><p class="sub">Submitted Payment Entries dated after ${rptDate(data.upcoming_from)} · ${upcoming.length} transactions</p></div></div><div class="scroll-x"><table class="rpt-table"><thead><tr><th>Date</th>${data.company==='__all'?'<th>Company</th>':''}<th>Type</th><th>Party</th><th>Payment entry</th><th>Reference</th><th>Accounts</th><th class="r">Amount</th></tr></thead><tbody>${upcomingRows||`<tr><td colspan="${data.company==='__all'?8:7}" class="rpt-empty">No future-dated submitted Payment Entries.</td></tr>`}</tbody></table></div></article>`;
+  return rptKpis([['Bank balances',rptMoney(totalBank,2),`${bank.length} accounts`],['Cash balances',rptMoney(totalCash,2),`${cash.length} accounts`],['Upcoming receipts',rptMoney(receiptTotal,2),`${receipts.length} submitted entries`],['Upcoming payments',rptMoney(paymentTotal,2),`${payments.length} submitted entries`]])+
     `<article class="card"><div class="card-head"><div><h3>Bank accounts — available ledger balance</h3><p class="sub">As of ${rptDate(data.as_of)}</p></div></div><div class="cash-account-grid">${accountCards(bank,'Bank')}</div></article>`+
     `<article class="card"><div class="card-head"><div><h3>Cash accounts — ledger balance</h3><p class="sub">As of ${rptDate(data.as_of)}</p></div></div><div class="cash-account-grid">${accountCards(cash,'Cash')}</div></article>`+graph+upcomingTable;
+}
+function cashPlannerPrefKey(){return `mis-dashboard-cash-planner:${(frappe.session&&frappe.session.user)||'guest'}:${S.entity||'default'}`;}
+function cashPlannerSelected(account){
+  if(Object.prototype.hasOwnProperty.call(CASH_PLANNER.included,account.key))return !!CASH_PLANNER.included[account.key];
+  if(account.section==='cogs')return false;
+  return /\b(rent|salary|salaries|utilities|utility|telephone|internet|subscription|software|accommodation|google|recurring)\b/i.test(account.name||'');
+}
+function saveCashPlannerPrefs(){
+  const key=cashPlannerPrefKey();
+  try{localStorage.setItem(key,JSON.stringify({baseline:CASH_PLANNER.baseline,reserveMonths:CASH_PLANNER.reserveMonths,buffer:CASH_PLANNER.buffer,openingCash:CASH_PLANNER.openingCash,openingCashManual:CASH_PLANNER.openingCashManual,collections:CASH_PLANNER.collections,other:CASH_PLANNER.other,included:CASH_PLANNER.included}));}catch(e){}
+}
+function initCashPlannerPrefs(data){
+  const key=`${cashPlannerPrefKey()}:${data.as_of}`; if(CASH_PLANNER.prefsKey===key)return;
+  let prefs={}; try{prefs=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){}
+  const d=parts(data.as_of), complete=d[2]===dim(d[0],d[1]), defaultMonths=Math.max(1,d[1]-(complete?0:1));
+  const actualCash=(REPORTS.cashbank.data?.accounts||[]).reduce((total,account)=>total+(+account.balance||0),0);
+  CASH_PLANNER.baseline=Math.min(12,Math.max(1,+prefs.baseline||defaultMonths));
+  CASH_PLANNER.reserveMonths=+prefs.reserveMonths||3;
+  CASH_PLANNER.buffer=Number.isFinite(+prefs.buffer)?+prefs.buffer:10;
+  CASH_PLANNER.openingCashManual=!!prefs.openingCashManual;
+  CASH_PLANNER.openingCash=CASH_PLANNER.openingCashManual&&prefs.openingCash!=null?+prefs.openingCash:actualCash;
+  CASH_PLANNER.collections=prefs.collections==null?null:+prefs.collections;
+  CASH_PLANNER.other=Number.isFinite(+prefs.other)?+prefs.other:0;
+  CASH_PLANNER.included=prefs.included||{};
+  CASH_PLANNER.prefsKey=key;
+}
+function loadCashPlanner(){
+  const r=REPORTS.cashbank, args={as_of:r.asOf}; if(S.entity)args.company=S.entity;
+  const key=JSON.stringify(args); if(CASH_PLANNER.key===key&&(CASH_PLANNER.loading||CASH_PLANNER.data||CASH_PLANNER.error))return;
+  CASH_PLANNER.key=key; CASH_PLANNER.data=null; CASH_PLANNER.error=null; CASH_PLANNER.loading=true; CASH_PLANNER.prefsKey='';
+  frappe.call({method:REPORT_API+'get_cash_planning_data',args,callback:res=>{
+    if(CASH_PLANNER.key!==key)return; CASH_PLANNER.loading=false; CASH_PLANNER.data=res&&res.message;
+    if(!CASH_PLANNER.data)CASH_PLANNER.error='The server returned no planning data.';else initCashPlannerPrefs(CASH_PLANNER.data);
+    if(S.page==='cashbank'&&S.cashPlanOpen)render();
+  },error:()=>{if(CASH_PLANNER.key!==key)return;CASH_PLANNER.loading=false;CASH_PLANNER.error='Could not load planning data. Check your access and try again.';if(S.page==='cashbank'&&S.cashPlanOpen)render();}});
+}
+function cashPlannerChart(labels,series){
+  const W=760,H=260,L=58,R=12,T=16,B=34,values=series.flatMap(s=>s.values).filter(Number.isFinite),lo=Math.min(0,...values),hi=Math.max(1,...values),range=hi-lo||1,y=v=>T+(H-T-B)*(1-(v-lo)/range),zero=y(0),step=(W-L-R)/labels.length,group=step*.66,bw=group/Math.max(1,series.length);let svg='';
+  for(let i=0;i<=4;i++){const value=lo+(hi-lo)*i/4,yy=y(value);svg+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" style="stroke:var(--grid)" stroke-dasharray="3 4"/><text x="${L-8}" y="${yy+4}" text-anchor="end" font-size="10" style="fill:var(--muted)">${rptEsc(fmtC(value))}</text>`;}
+  labels.forEach((label,i)=>{const cx=L+step*i+step/2;svg+=`<text x="${cx}" y="${H-9}" text-anchor="middle" font-size="10" style="fill:var(--muted)">${rptEsc(label)}</text>`;series.forEach((s,j)=>{const val=+(s.values[i]||0),x=cx-group/2+j*bw,yy=Math.min(zero,y(val)),hh=Math.max(1,Math.abs(zero-y(val)));svg+=`<rect x="${x+1}" y="${yy}" width="${Math.max(2,bw-3)}" height="${hh}" rx="2" style="fill:${val<0?'var(--neg)':s.color}"><title>${rptEsc(label)} · ${rptEsc(s.name)}: ${rptMoney(val,2)}</title></rect>`;});});
+  return `<div class="cash-plan-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${rptEsc(series.map(s=>s.name).join(' and '))} by month">${svg}</svg><div class="cash-plan-legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${rptEsc(s.name)}</span>`).join('')}</div></div>`;
+}
+function cashPlannerView(){
+  loadCashPlanner();
+  const p=CASH_PLANNER;
+  if(p.loading)return `<article class="card rpt-message">Loading planning data…</article>`;
+  if(p.error||!p.data)return `<article class="card rpt-message"><h3>Planning data unavailable</h3><p class="sub">${rptEsc(p.error||'Try again to load the planning figures.')}</p><button type="button" class="btn primary" data-cash-plan-retry>Try again</button></article>`;
+  const d=p.data,n=Math.max(1,Math.min(12,+p.baseline||1)),labels=MONTHS.slice(0,n),monthlyIncome=d.income.slice(0,n),monthlyExpenses=d.expense.slice(0,n),monthlyNet=monthlyIncome.map((v,i)=>v-monthlyExpenses[i]),selected=d.accounts.filter(cashPlannerSelected),fixedByMonth=MONTHS.map((_,i)=>selected.reduce((total,account)=>total+(+account.monthly[i]||0),0)),sumVals=values=>values.slice(0,n).reduce((a,b)=>a+(+b||0),0),average=values=>sumVals(values)/n;
+  const income=sumVals(monthlyIncome),expense=sumVals(monthlyExpenses),profit=income-expense,fixedMonthly=average(fixedByMonth),salesMonthly=average(d.sales),directMonthly=average(d.direct),indirectMonthly=average(d.indirect),contribution=salesMonthly>0?(salesMonthly-directMonthly)/salesMonthly:null,target=(fixedMonthly+Math.max(0,+p.other||0))*(1+Math.max(0,+p.buffer||0)/100),reserve=target*(+p.reserveMonths||1),breakEven=contribution>0?indirectMonthly/contribution:null;
+  const accountAverages=d.accounts.map(account=>({...account,monthlyAverage:average(account.monthly)})).sort((a,b)=>b.monthlyAverage-a.monthlyAverage);
+  const selectedByAvg=selected.map(account=>({...account,monthlyAverage:average(account.monthly)})).sort((a,b)=>b.monthlyAverage-a.monthlyAverage),maxSelected=Math.max(1,...selectedByAvg.map(a=>a.monthlyAverage));
+  const optionMonths=Array.from({length:12},(_,i)=>i+1).map(value=>`<option value="${value}" ${n===value?'selected':''}>Jan – ${MONTHS[value-1]} ${d.year}</option>`).join('');
+  const actualCash=(REPORTS.cashbank.data?.accounts||[]).reduce((total,account)=>total+(+account.balance||0),0),cash=Number.isFinite(+p.openingCash)?+p.openingCash:actualCash,collections=p.collections==null?null:+p.collections;
+  const input=(key,label,value,opts={})=>`<label class="cash-plan-input">${label}<input type="${opts.type||'number'}" data-plan-input="${key}" ${opts.min!=null?`min="${opts.min}"`:''} ${opts.step?`step="${opts.step}"`:''} value="${value==null?'':rptEsc(value)}" placeholder="${opts.placeholder||''}"></label>`;
+  const fixedList=selectedByAvg.map(account=>`<div class="cash-plan-cost"><span>${rptEsc(account.company!==d.company?`${account.company} · `:'')}${rptEsc(account.account_number?`${account.account_number} · `:'')}${rptEsc(account.name)}</span><b>${rptMoney(account.monthlyAverage,2)}</b><div class="cash-plan-track"><i style="width:${Math.max(1,account.monthlyAverage/maxSelected*100)}%"></i></div></div>`).join('')||'<p class="sub">Select recurring expense accounts below to estimate monthly overhead.</p>';
+  const accountRows=accountAverages.map(account=>`<tr><td><label class="cash-plan-check"><input type="checkbox" data-plan-account="${rptEsc(account.key)}" ${cashPlannerSelected(account)?'checked':''}><span>${rptEsc(d.company==='__all'?`${account.company} · `:'')}${rptEsc(account.account_number?`${account.account_number} · `:'')}${rptEsc(account.name)}</span></label></td><td>${account.section==='cogs'?'Direct cost':'Indirect cost'}</td><td class="num">${rptMoney(account.monthlyAverage,2)}</td></tr>`).join('');
+  const cashRunway=target>0?(cash/target).toFixed(1)+' months':'N/A';
+  const controls=`<section class="cash-plan-controls"><label class="cash-plan-input">Baseline period<select data-plan-input="baseline">${optionMonths}</select></label><label class="cash-plan-input">Reserve months<select data-plan-input="reserveMonths">${[1,3,6].map(value=>`<option value="${value}" ${+p.reserveMonths===value?'selected':''}>${value} month${value===1?'':'s'}</option>`).join('')}</select></label>${input('buffer','Safety buffer %',p.buffer,{min:0,step:'1'})}${input('openingCash','Opening available cash',cash,{min:0,step:'0.01'})}${input('collections','Expected monthly collections',collections,{min:0,step:'0.01',placeholder:'Enter amount'})}${input('other','Other monthly cash obligations',p.other,{min:0,step:'0.01'})}</section>`;
+  const kpis=rptKpis([['Total income',rptMoney(income,2),`Jan–${MONTHS[n-1]} ${d.year}`],['Total expenses',rptMoney(expense,2),'Selected period'],['Net profit / loss',rptMoney(profit,2),`Margin ${income?(profit/income*100).toFixed(1):'0.0'}%`,profit<0],['Monthly recurring cost',rptMoney(fixedMonthly,2),`${selected.length} mapped accounts`],['Monthly cash target',rptMoney(target,2),'Includes buffer and other obligations'],['Cash reserve target',rptMoney(reserve,2),`${p.reserveMonths} months`],['Contribution margin',contribution==null?'N/A':(contribution*100).toFixed(1)+'%','Sales less direct costs'],['Full operating break-even',breakEven==null?'Not achievable':rptMoney(breakEven,2),'At historical contribution margin']]);
+  const charts=`<section class="grid g-2"><article class="card"><div class="card-head"><div><h3>Revenue vs expenditure</h3><p class="sub">Monthly totals · ${rptEsc(d.currency||'company currency')}</p></div></div>${cashPlannerChart(labels,[{name:'Income',values:monthlyIncome,color:'var(--cy)'},{name:'Expenses',values:monthlyExpenses,color:'var(--s3)'}])}</article><article class="card"><div class="card-head"><div><h3>Monthly net profit / loss</h3><p class="sub">Negative months are shown below zero.</p></div></div>${cashPlannerChart(labels,[{name:'Net result',values:monthlyNet,color:'var(--cy)'}])}</article></section>`;
+  const costs=`<section class="grid g-2"><article class="card"><div class="card-head"><div><h3>Recurring expense composition</h3><p class="sub">Monthly average for the selected baseline.</p></div></div><div class="cash-plan-costs">${fixedList}</div></article><article class="card"><div class="card-head"><div><h3>Monthly fixed-cost trend</h3><p class="sub">Based on checked recurring accounts.</p></div></div>${cashPlannerChart(labels,[{name:'Mapped recurring costs',values:fixedByMonth.slice(0,n),color:'var(--cy)'}])}</article></section>`;
+  const coverage=`<article class="card"><div class="card-head"><div><h3>Cash coverage &amp; reserve planner</h3><p class="sub">Cash and monthly targets can be adjusted above.</p></div></div>${rptKpis([['Minimum monthly target',rptMoney(target,2),'Overhead coverage'],['Collection gap',collections==null?'Not entered':rptMoney(Math.max(0,target-collections),2),'Target less expected collections'],['Reserve funding gap',rptMoney(Math.max(0,reserve-cash),2),'Reserve less available cash'],['Cash runway',cashRunway,'Available cash / monthly target']])}</article>`;
+  const mapping=`<article class="card"><div class="card-head"><div><h3>Fixed / recurring expense account mapping</h3><p class="sub">Select accounts to include in the monthly overhead estimate. Direct project costs are excluded by default.</p></div></div><div class="scroll-x"><table class="rpt-table"><thead><tr><th>Account</th><th>Cost group</th><th class="r">Monthly average</th></tr></thead><tbody>${accountRows||'<tr><td colspan="3" class="rpt-empty">No expense accounts found for this company.</td></tr>'}</tbody></table></div></article>`;
+  const methodology=`<article class="card"><h3>Calculation methodology</h3><p class="sub">Recurring cost is the average monthly balance of selected accounts. Minimum cash target is recurring cost plus other obligations, increased by the safety buffer. Reserve target is the monthly target multiplied by selected reserve months. Break-even sales use the historical contribution margin and indirect expenses. This is a planning estimate, not a cash-flow forecast.${d.company==='__all'?' Combined company totals are not converted between currencies.':''}</p></article>`;
+  const note=`<div class="cash-plan-note">Planning estimate from posted ledger activity. The selected baseline may include an incomplete month; recurring-account mapping and future collections should be reviewed.</div>`;
+  return note+controls+kpis+charts+costs+coverage+mapping+methodology;
 }
 function renderReportPage(page){
   reportInit(page);
   const r=REPORTS[page];
   let body;
-  try { body=r.loading||r.error?rptLoading(page):page==='projects'?projectView(r.data):page==='cashbank'?cashBankView(r.data):agingView(page); }
+  try { body=r.loading||r.error?rptLoading(page):page==='projects'?projectView(r.data):page==='cashbank'?(S.cashPlanOpen?cashPlannerView():cashBankView(r.data)):agingView(page); }
   catch(err){ console.error('MIS report render failed',page,err); r.loading=false; r.error='The report data arrived but could not be displayed. Try again.'; body=rptLoading(page); }
   $('#view').innerHTML=rptHeader(page)+body;
   bindView();
 }
 function render(){
   if (ROOT === document) return;
+  if (S.page !== 'cashbank') S.cashPlanOpen = false;
   if (S.raw && (!S.entity || !entities().concat('__all').includes(S.entity))) S.entity = defaultEntity();
   applyPrefs(); renderUtil();
   renderSide(); renderSideStatus();
@@ -949,6 +1017,17 @@ function bindView(){
   const es = $('#entSel', v); if (es) es.onchange = () => { S.entity = es.value; if (['projects','payables','receivables','cashbank'].includes(S.page)){ REPORTS[S.page].key=''; REPORTS[S.page].data=null; } if(S.page==='projects')REPORTS.projects.projectCode='all'; render(); };
   v.querySelectorAll('[data-report-tab]').forEach(b => b.onclick = () => { S.reportTab[S.page] = b.dataset.reportTab; render(); });
   const projectFilter=v.querySelector('[data-project-filter]'); if(projectFilter) projectFilter.onchange=()=>{REPORTS.projects.projectCode=projectFilter.value;render();};
+  const openPlanner=v.querySelector('[data-cash-plan-open]'); if(openPlanner)openPlanner.onclick=()=>{S.cashPlanOpen=true;render();};
+  const closePlanner=v.querySelector('[data-cash-plan-close]'); if(closePlanner)closePlanner.onclick=()=>{S.cashPlanOpen=false;render();};
+  const printPlanner=v.querySelector('[data-cash-plan-print]'); if(printPlanner)printPlanner.onclick=()=>window.print();
+  const retryPlanner=v.querySelector('[data-cash-plan-retry]'); if(retryPlanner)retryPlanner.onclick=()=>{CASH_PLANNER.key='';CASH_PLANNER.data=null;CASH_PLANNER.error=null;render();};
+  v.querySelectorAll('[data-plan-input]').forEach(input=>input.onchange=()=>{
+    const key=input.dataset.planInput;
+    if(key==='baseline'||key==='reserveMonths')CASH_PLANNER[key]=parseInt(input.value,10)||1;
+    else{CASH_PLANNER[key]=input.value===''?null:(parseFloat(input.value)||0);if(key==='openingCash')CASH_PLANNER.openingCashManual=true;}
+    saveCashPlannerPrefs();render();
+  });
+  v.querySelectorAll('[data-plan-account]').forEach(input=>input.onchange=()=>{CASH_PLANNER.included[input.dataset.planAccount]=input.checked;saveCashPlannerPrefs();render();});
   v.querySelectorAll('[data-report-date]').forEach(input => input.onchange = () => {
     const r = REPORTS[S.page]; r[input.dataset.reportDate] = input.value || reportToday();
     if (S.page==='projects' && r.from && r.to && r.from > r.to) [r.from,r.to]=[r.to,r.from];
