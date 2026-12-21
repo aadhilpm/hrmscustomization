@@ -7,6 +7,51 @@ from frappe.desk.doctype.bulk_update.bulk_update import submit_cancel_or_update_
 
 class LeaveEncashmentOverride(LeaveEncashment):
 
+    # -----------------------------
+    # Keep manually entered Encashment Days
+    # (applies only while "Employee Leaving Company" is enabled)
+    # -----------------------------
+    def validate(self):
+        manual_days = self.get_manual_encashment_days()
+        self.flags.manual_encashment_days = manual_days
+
+        # Put the manual value back before any recalculation starts
+        if manual_days:
+            self.encashment_days = manual_days
+
+        super().validate()
+
+        # Final check after the standard validation has finished
+        self.restore_manual_encashment_days()
+
+    def get_manual_encashment_days(self):
+        if not self.custom_employee_leaving_company:
+            return None
+
+        days = flt(self.encashment_days)
+
+        # On submit, always use the value that was saved in the database,
+        # so nothing sent by the client or changed by an earlier hook can replace it
+        if self.docstatus == 1 and self.name:
+            saved_days = flt(
+                frappe.db.get_value(self.doctype, self.name, "encashment_days")
+            )
+            if saved_days > 0:
+                days = saved_days
+
+        return days if days > 0 else None
+
+    def restore_manual_encashment_days(self):
+        manual_days = self.flags.manual_encashment_days
+
+        if not manual_days or not self.custom_employee_leaving_company:
+            return
+
+        if flt(self.encashment_days) != flt(manual_days):
+            self.encashment_days = manual_days
+            # Keep the amount consistent with the restored days
+            self.set_encashment_amount()
+
     @frappe.whitelist()
     def get_leave_details_for_encashment(self):
         # Keep a manually entered value while refreshing balances during validate,
@@ -143,6 +188,9 @@ class LeaveEncashmentOverride(LeaveEncashment):
 
 
     def before_submit(self):
+        # Make sure the manual Encashment Days is still intact before submitting
+        self.restore_manual_encashment_days()
+
         if self.custom_is_employee_going_on_vacation == 1:
             current_date = frappe.utils.getdate(self.custom_vacation_from)
             end_date = frappe.utils.getdate(self.custom_vacation_end)
