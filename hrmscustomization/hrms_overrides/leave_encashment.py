@@ -7,6 +7,16 @@ from frappe.desk.doctype.bulk_update.bulk_update import submit_cancel_or_update_
 
 class LeaveEncashmentOverride(LeaveEncashment):
 
+    def get_leave_details_for_encashment(self):
+        # Keep a manually entered value while refreshing balances during validate,
+        # including the validation that runs as part of submit.
+        manual_encashment_days = self.encashment_days
+        self.set_leave_balance()
+        self.set_actual_encashable_days()
+        self.encashment_days = manual_encashment_days
+        self.set_encashment_days()
+        self.set_encashment_amount()
+
     # -----------------------------
     # Validate Encashment Days
     # -----------------------------
