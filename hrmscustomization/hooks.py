@@ -152,7 +152,9 @@ fixtures = [
                 "Leave Encashment-custom_employee_leaving_company",
                 "Leave Encashment-custom_is_employee_going_on_vacation",
                 "Overtime Approval Request-custom_company",
-                "Salary Structure-custom_leave_salary_formula"
+                "Salary Structure-custom_leave_salary_formula",
+                "Project-custom_boq",
+                "Project Graph-custom_stage_boq",
             ]]
         ]
     },

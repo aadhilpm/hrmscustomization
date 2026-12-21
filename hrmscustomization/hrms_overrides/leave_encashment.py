@@ -7,6 +7,7 @@ from frappe.desk.doctype.bulk_update.bulk_update import submit_cancel_or_update_
 
 class LeaveEncashmentOverride(LeaveEncashment):
 
+    @frappe.whitelist()
     def get_leave_details_for_encashment(self):
         # Keep a manually entered value while refreshing balances during validate,
         # including the validation that runs as part of submit.
